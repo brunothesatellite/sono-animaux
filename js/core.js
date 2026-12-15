@@ -21,8 +21,7 @@
     { id: 'banquise', name: 'Banquise' },
     { id: 'desert', name: 'Désert' },
     { id: 'lac', name: 'Lac' },
-    { id: 'profondeurs', name: 'Grandes profondeurs' },
-    { id: 'foret', name: 'Forêt' }
+    { id: 'profondeurs', name: 'Grandes profondeurs' }
   ];
 
   SC.clamp = function (v, a, b) {
