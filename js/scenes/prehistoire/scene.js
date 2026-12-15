@@ -383,8 +383,9 @@
   }
 
   function drawNest(ctx, x, baseY, w, h, t) {
-    var twig = '#7a5a3c', twigD = '#5a4030', egg = '#f2ead8', eggD = '#d9cdb8', spot = '#c9a87a', baby = '#7a8a5a', babyD = '#5a6a3e', cream = '#e8e0c0';
-    var peek = Math.max(0, Math.sin(t * 0.8)) * 4;
+    var twig = '#7a5a3c', twigD = '#5a4030', egg = '#f2ead8', eggD = '#d9cdb8', spot = '#c9a87a';
+    var baby = '#7fa355', babyD = '#4f6e36', babyL = '#a8cc70', cream = '#f2ead0', dark = '#2f2a1e';
+    var peek = Math.max(0, Math.sin(t * 0.9 + 0.3));
     ctx.save();
     ctx.translate(x, baseY);
     ell(ctx, 0, 3, w * 0.46, w * 0.06, 'rgba(30,20,26,.3)');
@@ -401,24 +402,85 @@
       ctx.lineTo(Math.cos(a) * w * 0.48, -h * 0.2 + Math.sin(a) * h * 0.1);
       ctx.stroke();
     }
-    // Trois oeufs
-    var eggs = [[-w * 0.16, -h * 0.34], [0, -h * 0.38], [w * 0.16, -h * 0.34]];
-    for (var e = 0; e < eggs.length; e++) {
-      var ep = eggs[e];
-      ell(ctx, ep[0], ep[1], w * 0.09, h * 0.17, egg, e === 0 ? -0.15 : (e === 2 ? 0.15 : 0));
-      ell(ctx, ep[0] - w * 0.02, ep[1] - h * 0.05, w * 0.035, h * 0.06, '#fffdf6', -0.2);
-      ell(ctx, ep[0] + w * 0.02, ep[1] + h * 0.03, w * 0.02, w * 0.016, spot);
-      ell(ctx, ep[0] - w * 0.03, ep[1] + h * 0.06, w * 0.016, w * 0.013, spot);
+    function drawEgg(cx, cy, rot) {
+      ell(ctx, cx, cy, w * 0.09, h * 0.17, egg, rot);
+      ell(ctx, cx - w * 0.02, cy - h * 0.05, w * 0.035, h * 0.06, '#fffdf6', -0.2);
+      ell(ctx, cx + w * 0.02, cy + h * 0.03, w * 0.02, w * 0.016, spot);
+      ell(ctx, cx - w * 0.03, cy + h * 0.06, w * 0.016, w * 0.013, spot);
     }
-    // Petit bebe T-Rex qui pointe le bout de son nez
-    if (peek > 0.4) {
-      var bx = w * 0.02, by = -h * 0.4 - peek;
-      ell(ctx, bx, by, w * 0.08, h * 0.09, baby);
-      ell(ctx, bx + w * 0.03, by + h * 0.02, w * 0.05, h * 0.05, cream);
-      ell(ctx, bx - w * 0.01, by - h * 0.02, w * 0.022, w * 0.024, '#f7f4ec');
-      ell(ctx, bx, by - h * 0.02, w * 0.012, w * 0.014, '#2f2a1e');
-      ell(ctx, bx - w * 0.03, by - h * 0.07, w * 0.03, w * 0.02, babyD, -0.5);
+    // Oeufs lateraux
+    drawEgg(-w * 0.16, -h * 0.34, -0.15);
+    drawEgg(w * 0.16, -h * 0.34, 0.15);
+
+    // Bebe T-Rex qui sort de l'oeuf central
+    var midX = 0, midY = -h * 0.38;
+    var topY = midY - h * 0.17;
+    var lift = h * 0.24 * peek;
+    var hx = midX + w * 0.005 + Math.sin(t * 1.5) * w * 0.005;
+    var hy = topY + h * 0.14 - lift;
+    ctx.save();
+    // Le bébé n'apparaît qu'au-dessus du bord de l'oeuf
+    ctx.beginPath();
+    ctx.rect(-w * 0.3, -h * 1.2, w * 0.6, (topY + h * 0.02) + h * 1.2);
+    ctx.clip();
+    // Petites pointes sur la nuque
+    ctx.fillStyle = babyD;
+    for (var sp = 0; sp < 3; sp++) {
+      var sx = hx - w * 0.08 + sp * w * 0.035;
+      var sy = hy - h * 0.095 + sp * h * 0.012;
+      ctx.beginPath();
+      ctx.moveTo(sx - w * 0.018, sy + h * 0.055);
+      ctx.lineTo(sx - w * 0.005, sy - h * 0.022);
+      ctx.lineTo(sx + w * 0.03, sy + h * 0.04);
+      ctx.closePath();
+      ctx.fill();
     }
+    // Cou
+    ell(ctx, hx - w * 0.015, hy + h * 0.115, w * 0.075, h * 0.14, babyD);
+    ell(ctx, hx - w * 0.01, hy + h * 0.115, w * 0.058, h * 0.12, baby);
+    // Tête avec contour contrasté
+    ell(ctx, hx, hy, w * 0.125, h * 0.135, babyD);
+    ell(ctx, hx, hy, w * 0.112, h * 0.122, baby);
+    // Museau arrondi
+    ell(ctx, hx + w * 0.07, hy + h * 0.032, w * 0.095, h * 0.082, babyD);
+    ell(ctx, hx + w * 0.07, hy + h * 0.032, w * 0.083, h * 0.07, baby);
+    // Dessous du museau clair
+    ell(ctx, hx + w * 0.082, hy + h * 0.058, w * 0.058, h * 0.038, cream);
+    // Narine
+    ell(ctx, hx + w * 0.13, hy + h * 0.018, w * 0.013, h * 0.012, dark);
+    // Grand oeil vif
+    ell(ctx, hx + w * 0.02, hy - h * 0.02, w * 0.042, h * 0.05, '#fffdf4');
+    ell(ctx, hx + w * 0.028, hy - h * 0.02, w * 0.024, h * 0.03, dark);
+    ell(ctx, hx + w * 0.022, hy - h * 0.034, w * 0.01, h * 0.012, '#fff');
+    // Sourire
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = Math.max(1.3, w * 0.008);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx + w * 0.15, hy + h * 0.052);
+    ctx.quadraticCurveTo(hx + w * 0.085, hy + h * 0.09, hx + w * 0.02, hy + h * 0.074);
+    ctx.stroke();
+    // Petite dent
+    ell(ctx, hx + w * 0.105, hy + h * 0.068, w * 0.012, h * 0.016, '#fffdf4');
+    // Joue
+    ell(ctx, hx - w * 0.03, hy + h * 0.048, w * 0.03, h * 0.02, 'rgba(232,150,140,.5)');
+    // Petits reflets sur la tête
+    ell(ctx, hx - w * 0.04, hy - h * 0.07, w * 0.035, h * 0.018, babyL, -0.3);
+    ctx.restore();
+
+    // Oeuf central dessiné par-dessus le bas du bébé
+    drawEgg(midX, midY, 0);
+    // Fissures sur l'oeuf central
+    ctx.strokeStyle = 'rgba(145,125,95,.55)';
+    ctx.lineWidth = Math.max(1, w * 0.006);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.06, topY + h * 0.055);
+    ctx.lineTo(-w * 0.075, topY + h * 0.095);
+    ctx.lineTo(-w * 0.048, topY + h * 0.12);
+    ctx.moveTo(w * 0.055, topY + h * 0.06);
+    ctx.lineTo(w * 0.07, topY + h * 0.1);
+    ctx.lineTo(w * 0.045, topY + h * 0.13);
+    ctx.stroke();
     ctx.restore();
   }
 
