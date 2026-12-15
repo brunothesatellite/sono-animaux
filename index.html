@@ -96,6 +96,17 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="noiseAlert" role="alert" aria-live="assertive" hidden>
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M32 6 L60 54 Q62 58 57 58 H7 Q2 58 4 54 Z" fill="#f2b441" stroke="#2c2015" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M32 23 V40" stroke="#2c2015" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="32" cy="48.5" r="3.4" fill="#2c2015"/>
+  </svg>
+  <div class="na-text">
+    <div class="na-title">Chhhut ! Trop de bruit</div>
+    <div class="na-sub">Les animaux retournent se cacher…</div>
+  </div>
+</div>
 <div id="info" role="status"></div>
 
 <div class="sheet" id="paused" hidden>

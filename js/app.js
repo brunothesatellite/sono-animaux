@@ -338,6 +338,31 @@
 
   var toastTimer = 0;
   var infoTimer = 0;
+  var noiseAlertShowTimer = 0;
+  var noiseAlertHideTimer = 0;
+  var noiseHighTime = 0;
+  var noiseAlertNextAt = 0;
+
+  function showNoiseAlert() {
+    var el = $('noiseAlert');
+    if (!el) return;
+    clearTimeout(noiseAlertShowTimer);
+    clearTimeout(noiseAlertHideTimer);
+    el.hidden = false;
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.classList.add('on');
+    noiseAlertShowTimer = setTimeout(hideNoiseAlert, 3200);
+  }
+
+  function hideNoiseAlert() {
+    var el = $('noiseAlert');
+    if (!el) return;
+    clearTimeout(noiseAlertShowTimer);
+    clearTimeout(noiseAlertHideTimer);
+    el.classList.remove('on');
+    noiseAlertHideTimer = setTimeout(function () { el.hidden = true; }, 260);
+  }
 
   function toast(msg, ms) {
     var el = $('toast');
@@ -368,6 +393,14 @@
       var pressure = Math.min(1, (state.noise - state.limit) / 30);
       var perAnimal = 0.65 - 0.3 * pressure;
       state.calm = clamp(state.calm - dt * state.paceStep / perAnimal, 0, 1);
+    }
+
+    if (state.noise >= state.limit) noiseHighTime += dt;
+    else noiseHighTime = Math.max(0, noiseHighTime - dt * 2);
+    if (noiseHighTime >= 0.45 && state.elapsed >= noiseAlertNextAt) {
+      showNoiseAlert();
+      noiseAlertNextAt = state.elapsed + 9;
+      noiseHighTime = 0;
     }
     for (var i = 0; i < state.animals.length; i++) {
       var an = state.animals[i];
@@ -434,6 +467,9 @@
     state.elapsed = 0;
     state.sessionFound = new Set();
     state.uiAcc = 0;
+    noiseHighTime = 0;
+    noiseAlertNextAt = 0;
+    hideNoiseAlert();
 
     // Ordre d'apparition aleatoire a chaque partie
     var order = state.animals.map(function (_, i) { return i; });
@@ -480,6 +516,7 @@
   function pauseSession() {
     if (state.mode !== 'playing') return;
     state.mode = 'paused';
+    hideNoiseAlert();
     clearTimeout(bareTimer);
     document.body.classList.remove('bare');
     document.body.classList.add('paused');
@@ -499,6 +536,7 @@
   function endSession() {
     if (state.mode === 'recap') return;
     state.mode = 'recap';
+    hideNoiseAlert();
     stopAmbience();
     clearTimeout(bareTimer);
     hideInfo();
@@ -517,6 +555,7 @@
 
   function goHome() {
     stopAllSheets();
+    hideNoiseAlert();
     stopAmbience();
     clearTimeout(bareTimer);
     hideInfo();
