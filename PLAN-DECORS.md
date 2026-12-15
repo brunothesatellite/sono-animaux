@@ -545,7 +545,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 3 | Lac (21) | `swim` eau douce, perchoirs | 1–2 | ✅ fait |
 | 4 | Désert (20) | `burrow` | 1–2 | ✅ fait |
 | 5 | Jungle (24) | `climb`, `perch`, `swim` | 2 | ✅ fait |
-| 6 | Banquise (21) | aurores, neige, `swim` | 2 | à faire |
+| 6 | Banquise (21) | aurores, neige, `swim` | 2 | ✅ fait |
 | 7 | Océan (25) | `aquatic`, récifs, bulles | 2 | à faire |
 | 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 | à faire |
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
