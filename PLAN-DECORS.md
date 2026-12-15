@@ -758,7 +758,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 13 | Maison (15) | crépuscule fixe, halos/braises, `fly`/`float`/`burrow`, ambiance `maison` | 1–2 | ✅ fait |
 | 14 | Montagne (18) | `climb`, `fly`, `burrow`, neige/torrent, ambiance `montagne` | 1–2 | ✅ fait |
 | 15 | Imaginaire (16) | `fly`/`float`, halos, particules, ambiance `imaginaire` | 1–2 | ✅ fait |
-| 16 | Préhistoire (24) | volcan, braises, `fly`/`swim`, ambiance `prehistoire` | 2–3 | ⏳ à faire |
+| 16 | Préhistoire (24) | volcan, braises, `fly`/`swim`, ambiance `prehistoire` | 2–3 | ✅ fait |
 
 Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
 

@@ -208,6 +208,13 @@
       tone(ac, a, { type: 'sine', freq: 659.25, gain: 0.005, tremolo: { rate: 0.27, depth: 0.0035 } });
       tone(ac, a, { type: 'sine', freq: 783.99, gain: 0.004, tremolo: { rate: 0.23, depth: 0.003 } });
       tone(ac, a, { type: 'triangle', freq: 130.81, gain: 0.009, tremolo: { rate: 0.09, depth: 0.004 } });
+    },
+    prehistoire: function (ac, a) {
+      noise(ac, a, { kind: 'brown', filter: 'lowpass', freq: 120, gain: 0.2, lfo: { rate: 0.05, depth: 0.08 } });
+      noise(ac, a, { kind: 'pink', filter: 'lowpass', freq: 560, gain: 0.1, lfo: { rate: 0.09, depth: 0.045 } });
+      noise(ac, a, { kind: 'white', filter: 'bandpass', freq: 1700, q: 1.1, gain: 0.026, lfo: { rate: 0.21, depth: 0.018 } });
+      tone(ac, a, { type: 'sine', freq: 44, gain: 0.03, tremolo: { rate: 0.07, depth: 0.01 } });
+      tone(ac, a, { type: 'triangle', freq: 98, gain: 0.012, tremolo: { rate: 0.11, depth: 0.006 } });
     }
   };
   builders.profondeurs = builders.abysses;
