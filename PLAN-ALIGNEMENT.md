@@ -3,6 +3,7 @@
 > Document de travail — aucun code modifié.
 > Références : `ANALYSE-MOTEUR.md` (règles mesurées chez ShhClass) et `PLAN-DECORS.md` (décors et évolutions de rendu).
 > Date : 15/12/2026.
+> **État au 15/12/2026** : lots A (mesure/plancher/seuils), B (bucket/patience/après-bruit), C (horloge/stades/rareté/plafond) et D (album/fiches/bilan/aide micro/confort) implémentés dans `js/app.js`, `index.html`, `styles.css` sur la branche `brunothesatellite/analyse-moteur`. Lot E et décors restants à suivre.
 
 ---
 
@@ -15,7 +16,7 @@
    - réglage de vitesse Doux / Normal / Rapide ;
    - album permanent par défaut ;
    - bruit simulé et fallback micro ;
-   - 9 décors déjà livrés sur `main` : Savane 32, Ferme 19, Forêt 20, Lac 21, Désert 20, Jungle 24, Noël 21, Halloween 21, Banquise 21 = 199 animaux.
+   - 10 décors déjà livrés sur `main` au 15/12/2026 : Savane 32, Ferme 19, Forêt 20, Lac 21, Désert 20, Jungle 24, Noël 21, Halloween 21, Banquise 21, Océan 25 = 224 animaux (voir `PLAN-DECORS.md` §5 pour l'état à jour).
 3. **Migration douce** de `localStorage` (`sono-animaux.v1` → v2) : album, meilleur temps, réglages existants conservés.
 4. **Chaque lot est validé** par des tests numériques (formules) + une recette headless Edge (accueil, décors, partie en bruit simulé, bruit, album, mobile 390×844, zéro erreur console).
 
@@ -29,7 +30,7 @@
 | D2 | Libellés des 4 préréglages | **Silence / Chuchotement / Petite voix / Discussion** = 0,14 / 0,30 / 0,50 / 0,72 ; garder les anciens libellés seulement si on les affiche avec leur équivalent dB. |
 | D3 | Perte des rencontres au bruit | **Non par défaut** (album permanent). Option à tester plus tard, limitée aux nouvelles découvertes de la session. |
 | D4 | Comportement « Après un bruit » | Proposer un réglage **Strict / Groupes / Tous**, avec **Strict par défaut** (comme la version publique actuelle de ShhClass) ou **Groupes par défaut** si on veut rester plus doux avec les petits. À trancher. |
-| D5 | Durée illimitée et 2 min | Pour l'illimité, prendre une horizon de référence **10 min** (`D_ref = 10`). Pour éviter une cadence frénétique en 2 min, plancher `D_pace = max(durée_min, 5)` (2 min → cadence d'une partie de 5 min). |
+| D5 | Durée illimitée et 2 min | Pour l'illimité, prendre une horizon de référence **10 min** (`D_ref = 10`). Pour éviter une cadence frénétique en 2 min, plancher de cadence `D_pace = max(durée_min, 5)` (2 min → cadence d'une partie de 5 min), tandis que la `phase` de rareté reste calculée sur la durée réelle de la partie (ou 10 min en illimité) pour que rares/épiques puissent apparaître aussi en 2 min. |
 | D6 | Id du décor « Grandes profondeurs » | `PLAN-DECORS.md` utilise `abysses`, `SC.plannedScenes` utilise `profondeur` : **unifier sur `abysses`**. |
 | D7 | Ambiance de `maison` | **Fixe crépusculaire** (pas de bascule jour/nuit), comme dans la référence. |
 | D8 | Taille du cast `prehistoire` | **24 espèces** dans le plan (au lieu de 27 dans la référence) ; `bébé T-Rex` et `œuf` peuvent être des éléments d'accompagnement plutôt que des espèces comptées. |
@@ -120,7 +121,7 @@
 
 1. S'il existe un animal en état `1` → promouvoir le plus ancien en état `2`. Fin du tick.
 2. Sinon, tirage rareté × phase :
-   - `phase = min(1, écoulé / (60 × D_pace))` ;
+   - `phase = min(1, écoulé / (60 × D_phase))`, avec `D_phase = durée > 0 ? durée_min : 10` ;
    - `t` = nombre d'animaux en état ≥ 2 et non `rest` ;
    - `u` (épique) = 0 si `phase < 0,4` ou `t < 3`, sinon `0,12 + 0,70 × (phase − 0,4)` ;
    - `m` (rare) = 0 si `phase < 0,12` ou `t < 2`, sinon `0,15 + 0,50 × phase` ;
@@ -182,15 +183,14 @@
 | 1 | Maison | `maison` | 15 | crépuscule fixe, `fly`, `burrow`, halos/braises |
 | 2 | Montagne | `montagne` | 18 | `climb`, `fly`, `burrow`, neige, torrent |
 | 2 | Imaginaire | `imaginaire` | 16 | `fly`, flottement, halos, particules scintillantes |
-| 3 | Océan | `ocean` | 25 | `aquatic`, `swim`, bulles |
 | 3 | Abysses | `abysses` | 21 | `dark`, `glow`, `swim` |
 | 3 | Préhistoire | `prehistoire` | 24 | `fly`, `swim`, `burrow`, volcan, braises |
 
-Total décors publics après livraison : **16 décors, 333 animaux** (199 existants sur `main` + 134 à créer).
+Total décors publics après livraison : **16 décors, 333 animaux** (224 existants sur `main` au 15/12/2026 + 109 à créer).
 
 ### 3.2 Déjà livrés (sur `main` au 15/12/2026)
 
-- Savane (32), Ferme (19), Forêt (20), Lac (21), Désert (20), Jungle (24), Noël (21), Halloween (21), Banquise (21) = 9 décors, 199 animaux.
+- Savane (32), Ferme (19), Forêt (20), Lac (21), Désert (20), Jungle (24), Noël (21), Halloween (21), Banquise (21), Océan (25) = 10 décors, 224 animaux.
 
 ### 3.3 Nouveaux décors ajoutés au plan
 
@@ -214,10 +214,10 @@ Le détail (ambiance, sous-éléments, tableaux d'espèces, notes) est ajouté d
 | 3 | Lot D (album/fiches/bilan/aide micro/confort) | Étape 2 | 1–2 sessions |
 | 4 | Décors Vague 1 : Microcosmos, Maison | Étapes 2–3 | 1–2 sessions chacun |
 | 5 | Décors Vague 2 : Montagne, Imaginaire | Étape 4 (motions) | 1–2 sessions chacun |
-| 6 | Décors Vague 3 : Océan, Abysses, Préhistoire | Étape 5 | 2 sessions chacun (Préhistoire : 2–3) |
+| 6 | Décors Vague 3 : Abysses, Préhistoire | Étape 5 | 2 sessions chacun (Préhistoire : 2–3) |
 | 7 | Lot E (cachettes multiples, micro‑scènes, polish, équilibrage) | en parallèle des vagues | 1–2 sessions |
 
-> La Vague 1 peut commencer dès la fin de l'Étape 2 (le moteur d'apparition est prêt) ; le Lot D peut être mené en parallèle du premier décor. Le worktree `main` poursuit les décors restants (Océan, Grandes profondeurs, puis les 5 nouveaux) sans toucher au cœur moteur `app.js`. La branche d'alignement se resynchronise sur `main` à chaque décor livré (dernier intégré : Banquise, `005d37f`).
+> La Vague 1 peut commencer dès la fin de l'Étape 2 (le moteur d'apparition est prêt) ; le Lot D peut être mené en parallèle du premier décor. Le worktree `main` poursuit les décors restants (Grandes profondeurs, puis les 5 nouveaux) sans toucher au cœur moteur `app.js`. La branche d'alignement se resynchronise sur `main` à chaque décor livré (dernier intégré : Océan, `1a6261c`).
 
 ---
 

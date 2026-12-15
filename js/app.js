@@ -8,25 +8,76 @@
   var easeOut = SC.easeOut;
 
   // ---------- Persistance ----------
-  var KEY = 'sono-animaux.v1';
+  var KEY = 'sono-animaux.v2';
+  var OLD_KEY = 'sono-animaux.v1';
+  var LIMITS = [0.14, 0.30, 0.50, 0.72];
+  var PATIENCE = [[1.6, 5, 0.5], [0.5, 0.6, 0.35], [0.2, 0.24, 0.25]];
+  var AFTER_NOTES = [
+    "Après un bruit, tout recommence depuis le début : les animaux reviennent un par un.",
+    "Après un bruit, les animaux reviennent par petits groupes.",
+    "Après un bruit, tous les animaux reviennent ensemble."
+  ];
   var saved = {
-    album: [],
+    album: {},
     best: 0,
     scene: null,
-    settings: { limit: 26, speed: 1, sounds: true, sim: false, look: 'day' }
+    settings: { limit: 0.30, speed: 1, sounds: true, sim: false, look: 'day', patience: 0, afterNoise: 0 }
   };
-  try {
-    var rawSaved = JSON.parse(localStorage.getItem(KEY) || '{}');
-    if (Array.isArray(rawSaved.album)) {
-      saved.album = rawSaved.album.filter(function (k) { return !!SC.getAnimal(k); });
+  (function loadSaved() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    var fromV1 = false;
+    if (!raw) {
+      try { raw = JSON.parse(localStorage.getItem(OLD_KEY) || 'null'); } catch (e) {}
+      fromV1 = !!raw;
     }
-    if (typeof rawSaved.best === 'number') saved.best = rawSaved.best;
-    if (typeof rawSaved.scene === 'string') saved.scene = rawSaved.scene;
-    if (rawSaved.settings) Object.assign(saved.settings, rawSaved.settings);
-  } catch (e) {}
+    if (!raw || typeof raw !== 'object') return;
+    if (Array.isArray(raw.album)) {
+      raw.album.forEach(function (k) {
+        if (SC.getAnimal(k)) saved.album[k] = 1;
+      });
+    } else if (raw.album && typeof raw.album === 'object') {
+      Object.keys(raw.album).forEach(function (k) {
+        var n = Math.floor(Number(raw.album[k]));
+        if (SC.getAnimal(k) && n > 0) saved.album[k] = n;
+      });
+    }
+    if (typeof raw.best === 'number') saved.best = raw.best;
+    if (typeof raw.scene === 'string') saved.scene = raw.scene;
+    if (raw.settings && typeof raw.settings === 'object') Object.assign(saved.settings, raw.settings);
+    var s = saved.settings;
+    // Migration de l'ancienne échelle 0..100 vers l'échelle 0..1 (seuil dB équivalent)
+    if (fromV1 || Number(s.limit) > 1) {
+      var old = Number(s.limit);
+      if (!isFinite(old)) old = 26;
+      var dbAbove = (old - 6) / 2.6;
+      s.limit = clamp((dbAbove - 3) / 50, 0.04, 0.96);
+    }
+    s.limit = clamp(Number(s.limit) || 0.30, 0.04, 0.96);
+    s.speed = Number(s.speed) || 1;
+    s.patience = clamp(Math.round(Number(s.patience) || 0), 0, 2);
+    s.afterNoise = clamp(Math.round(Number(s.afterNoise) || 0), 0, 2);
+    s.sounds = s.sounds !== false;
+    s.sim = !!s.sim;
+    s.look = s.look === 'night' ? 'night' : 'day';
+  })();
 
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+
+  function albumCount(key) {
+    return saved.album[key] || 0;
+  }
+
+  function albumSeen() {
+    return Object.keys(saved.album).filter(function (k) { return saved.album[k] > 0; }).length;
+  }
+
+  function addEncounter(key) {
+    var prev = saved.album[key] || 0;
+    saved.album[key] = prev + 1;
+    return prev === 0;
   }
 
   // ---------- Canvas & etat ----------
@@ -41,10 +92,13 @@
     scene: null,
     animals: [],
     drawOrder: [],
-    calm: 0,
     noise: 0,
+    bucket: 0,
+    scared: false,
     night: saved.settings.look === 'night',
     limit: saved.settings.limit,
+    patience: saved.settings.patience,
+    afterNoise: saved.settings.afterNoise,
     speed: saved.settings.speed,
     sounds: saved.settings.sounds,
     sim: !!saved.settings.sim,
@@ -58,6 +112,9 @@
     calmSeconds: 0,
     newDiscoveries: 0,
     sessionFound: new Set(),
+    phase: 0,
+    spawnClock: 0,
+    firstTick: true,
     uiAcc: 0,
     panX: 0,
     pointerNx: 0,
@@ -72,6 +129,7 @@
     persist();
     buildRuntimeAnimals();
     updateCastLabels();
+    updatePaceNote();
   }
 
   function castPlural() {
@@ -101,8 +159,9 @@
     var btn = $('btnAlbum0');
     if (btn) {
       var albumTotal = SC.animals.length;
-      btn.textContent = saved.album.length
-        ? "Voir l'album des " + plural + ' (' + saved.album.length + '/' + albumTotal + ')'
+      var seen = albumSeen();
+      btn.textContent = seen
+        ? "Voir l'album des " + plural + ' (' + seen + '/' + albumTotal + ')'
         : "Voir l'album des " + plural;
     }
   }
@@ -110,22 +169,29 @@
   function buildRuntimeAnimals() {
     var list = state.scene ? state.scene.animals : [];
     var n = list.length;
-    var step = n > 1 ? (0.9 - 0.012) / (n - 1) : 0.9;
-    state.paceStep = step;
+    state.paceStep = n > 1 ? (0.9 - 0.012) / (n - 1) : 0.9;
     state.animals = list.map(function (def, i) {
       return {
         def: def,
         idx: i,
-        threshold: 0.012 + i * step,
+        stage: 0,
         emerge: 0,
-        visible: false,
+        hidden: false,
+        rest: false,
+        order: Math.random(),
+        returnAt: 0,
+        returnStage: 0,
         notified: false,
         box: null,
         phase: i * 1.73
       };
     });
-    state.calm = 0;
     state.noise = 0;
+    state.bucket = 0;
+    state.scared = false;
+    state.spawnClock = 0;
+    state.firstTick = true;
+    state.phase = 0;
     state.sessionFound = new Set();
     state.calmSeconds = 0;
     state.newDiscoveries = 0;
@@ -199,10 +265,19 @@
     state.mic = 'pending';
     updateMicUI();
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
-      micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      });
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        var insecure = new Error('Le micro nécessite une page sécurisée (https:// ou localhost).');
+        insecure.name = 'InsecureContext';
+        throw insecure;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } catch (constraintErr) {
+        if (!/Overconstrained|TypeError/.test(constraintErr && constraintErr.name)) throw constraintErr;
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
       if (state.meter === 'on' || state.meter === 'pending') {
         stopMic();
         updateMicUI();
@@ -222,41 +297,129 @@
       state.sim = false;
       saved.settings.sim = false;
       persist();
+      var mh = $('michelp');
+      if (mh) mh.hidden = true;
       startAmbience();
     } catch (err) {
       state.mic = 'error';
       state.sim = true;
       saved.settings.sim = true;
       persist();
+      showMicHelp(err);
       toast('Micro indisponible : bruit simulé activé');
     }
     updateMicUI();
   }
 
+  function showMicHelp(err) {
+    var el = $('michelp');
+    if (!el) return;
+    var name = (err && err.name) || 'Error';
+    var msg = (err && err.message) || '';
+    var mac = /Mac/i.test(navigator.userAgent);
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (mac && navigator.maxTouchPoints > 1);
+    var title = 'Le micro est bloqué';
+    var why = "Le navigateur n'a pas pu accéder au micro. Tu peux continuer avec le bruit simulé.";
+    var steps = [];
+    if (name === 'InsecureContext' || !window.isSecureContext || location.protocol === 'file:') {
+      title = 'Le micro a besoin de HTTPS';
+      why = "Le micro n'est disponible que sur une adresse https:// ou sur localhost (ou 127.0.0.1).";
+      steps = [
+        'Ouvre la page depuis une adresse https:// ou http://localhost.',
+        'Sur ordinateur, tu peux sinon lancer le serveur local fourni avec le jeu.',
+        'Réessaie ensuite avec le bouton ci-dessous.'
+      ];
+    } else if (/NotAllowed|Security|PermissionDenied/.test(name)) {
+      title = 'Le micro est bloqué';
+      why = "L'autorisation du micro a été refusée ou fermée.";
+      if (ios) {
+        steps = [
+          "Ouvre Réglages > Safari (ou ton navigateur) et autorise le micro pour ce site.",
+          'Recharge la page puis appuie sur Réessayer le micro.'
+        ];
+      } else if (mac) {
+        steps = [
+          'Menu Apple > Réglages Système > Confidentialité et sécurité > Microphone.',
+          'Active le micro pour ton navigateur, quitte-le puis rouvre-le.',
+          'Appuie sur Réessayer le micro.'
+        ];
+      } else {
+        steps = [
+          "Dans la barre d'adresse, clique sur l'icône à gauche du site (cadenas, réglages ou micro).",
+          'Autorise le micro pour ce site, puis recharge la page.',
+          'Appuie sur Réessayer le micro.'
+        ];
+      }
+    } else if (/NotFound|DevicesNotFound|Overconstrained/.test(name)) {
+      title = 'Aucun micro trouvé';
+      why = "Le navigateur ne détecte pas de micro.";
+      steps = [
+        "Vérifie qu'un micro est branché ou intégré à l'appareil.",
+        'Sur ordinateur, branche un micro USB ou un sonomètre puis réessaie.',
+        'Tu peux aussi activer le bruit simulé pour découvrir le jeu.'
+      ];
+    } else if (/NotReadable|TrackStart|Abort/.test(name)) {
+      title = 'Le micro est occupé';
+      why = "Un autre logiciel utilise peut-être le micro.";
+      steps = [
+        'Ferme les autres applications qui utilisent le micro (visio, enregistreur…).',
+        'Débranche puis rebranche le micro si nécessaire.',
+        'Appuie sur Réessayer le micro.'
+      ];
+    } else if (name === 'unsupported' || name === 'TypeError') {
+      steps = [
+        'Utilise un navigateur récent (Chrome, Edge, Firefox ou Safari).',
+        'Vérifie que la page est bien ouverte en HTTPS ou sur localhost.',
+        'Réessaie avec le bouton ci-dessous.'
+      ];
+    } else {
+      steps = [
+        'Vérifie les autorisations du micro dans ton navigateur.',
+        'Recharge la page puis réessaie.',
+        'Tu peux continuer avec le bruit simulé.'
+      ];
+    }
+    $('mhTitle').textContent = title;
+    $('mhWhy').textContent = why;
+    var ol = $('mhSteps');
+    ol.innerHTML = '';
+    steps.forEach(function (s) {
+      var li = document.createElement('li');
+      li.textContent = s;
+      ol.appendChild(li);
+    });
+    $('mhTech').textContent = 'Détail technique : ' + name + (msg ? ' — ' + msg : '') + ' (' + location.protocol + ')';
+    el.hidden = false;
+  }
+
   function readNoise(dt) {
-    var raw;
+    var raw = 0;
     if (state.sim) {
-      raw = state.simValue;
+      raw = clamp(state.simValue / 100, 0, 1);
     } else if (state.meter === 'on' && state.meterDb !== null) {
       var dbMeter = state.meterDb;
       if (baselineDb === null) baselineDb = dbMeter;
-      else if (dbMeter < baselineDb) baselineDb += (dbMeter - baselineDb) * 0.35;
-      else baselineDb += (dbMeter - baselineDb) * 0.012;
-      raw = clamp((dbMeter - baselineDb) * 2.6 + 6, 0, 100);
+      else if (dbMeter < baselineDb) baselineDb = dbMeter;
+      else baselineDb += dt * (state.noise > state.limit ? 0.01 : 0.15);
+      raw = clamp((dbMeter - baselineDb - 3) / 50, 0, 1);
     } else if (state.mic === 'on' && analyser && timeBuf) {
       analyser.getFloatTimeDomainData(timeBuf);
       var sum = 0;
       for (var i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
       var rms = Math.sqrt(sum / timeBuf.length);
-      var db = 20 * Math.log10(rms + 1e-8);
-      if (baselineDb === null) baselineDb = db;
-      else if (db < baselineDb) baselineDb += (db - baselineDb) * 0.25;
-      else baselineDb += (db - baselineDb) * 0.0008;
-      raw = clamp((db - baselineDb) * 2.6 + 6, 0, 100);
+      var db = 20 * Math.log10(rms + 1e-7);
+      if (db >= -95) {
+        if (baselineDb === null) baselineDb = db;
+        else if (db < baselineDb) baselineDb = db;
+        else baselineDb += dt * (state.noise > state.limit ? 0.01 : 0.15);
+        raw = clamp((db - baselineDb - 3) / 50, 0, 1);
+      } else {
+        raw = 0;
+      }
     } else {
-      raw = 3;
+      raw = 0;
     }
-    var k = raw > state.noise ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 5);
+    var k = raw > state.noise ? 1 - Math.exp(-10 * dt) : 1 - Math.exp(-3 * dt);
     state.noise += (raw - state.noise) * k;
   }
 
@@ -462,7 +625,8 @@
     var sm = em * em * (3 - 2 * em);
     var alpha = clamp(em * 2.4, 0, 1);
     var pop = 0.9 + 0.1 * e;
-    var mood = preview ? 0.9 : clamp(0.35 + 0.65 * state.calm, 0, 1);
+    var calmMood = clamp(1 - state.bucket, 0, 1);
+    var mood = preview ? 0.9 : clamp(0.35 + 0.65 * calmMood + (an.stage >= 3 ? 0.15 : 0), 0, 1);
     var bw = d.size * 0.9 * L.scale;
     var bh = d.size * L.scale;
     var t0 = state.t + an.phase;
@@ -710,8 +874,6 @@
   var infoTimer = 0;
   var noiseAlertShowTimer = 0;
   var noiseAlertHideTimer = 0;
-  var noiseHighTime = 0;
-  var noiseAlertNextAt = 0;
 
   function showNoiseAlert() {
     var el = $('noiseAlert');
@@ -747,55 +909,279 @@
     $('info').classList.remove('on');
   }
 
-  // ---------- Boucle & logique de calme ----------
+  // ---------- Boucle, bucket de patience et horloge d'apparition ----------
   var lastTime = 0;
+
+  var SCENE_CAP = {
+    savane: 15, ferme: 14, foret: 13, lac: 14, ocean: 14, banquise: 13,
+    desert: 13, jungle: 13, abysses: 13, profondeur: 13, profondeurs: 13,
+    noel: 13, halloween: 13, maison: 14, prehistoire: 13, montagne: 18,
+    imaginaire: 13, microcosmos: 13
+  };
+
+  function sceneCap() {
+    return SCENE_CAP[state.sceneId] || 14;
+  }
+
+  function paceMinutes() {
+    return state.duration > 0 ? Math.max(state.duration / 60, 5) : 10;
+  }
+
+  function phaseMinutes() {
+    return state.duration > 0 ? state.duration / 60 : 10;
+  }
+
+  function tickInterval() {
+    var n = state.scene && state.scene.animals ? state.scene.animals.length : 1;
+    return (15 * paceMinutes() / Math.max(1, n)) / Math.max(0.1, state.speed);
+  }
+
+  function tierOf(an) {
+    var r = an.def.rarity;
+    return r === 'rare' || r === 'epic' ? r : 'common';
+  }
+
+  function toastPeek(an) {
+    var tier = tierOf(an);
+    toast(tier === 'epic' ? "Chut… un visiteur épique approche !" : tier === 'rare' ? "Chut… un visiteur rare nous regarde." : "Chut… quelqu'un nous regarde.", 1800);
+  }
+
+  function toastArrival(d, tier) {
+    toast(tier === 'epic' ? "Incroyable ! Voici " + d.name + " !" : tier === 'rare' ? "Quelle chance ! Voici " + d.name + " !" : "Voici " + d.name + " !", 2800);
+  }
+
+  function notifyArrival(an) {
+    var d = an.def;
+    var tier = tierOf(an);
+    state.sessionFound.add(d.key);
+    updateHudCounts();
+    popHud();
+    var isNew = addEncounter(d.key);
+    if (isNew) {
+      state.newDiscoveries++;
+      chime();
+    }
+    persist();
+    toastArrival(d, tier);
+  }
+
+  function promoteArrival(an) {
+    an.stage = 2;
+    notifyArrival(an);
+  }
+
+  function promoteSettle(an) {
+    if (an.stage === 2) an.stage = 3;
+  }
+
+  function evictAnimal(an) {
+    an.hidden = true;
+    an.emerge = 0;
+    an.rest = true;
+    an.returnAt = 0;
+  }
+
+  function enforceCap(extra, protect) {
+    var cap = sceneCap();
+    var active = state.animals.filter(function (a) { return a.stage >= 1 && !a.rest; }).length + (extra || 0);
+    while (active > cap) {
+      var candidates = state.animals.filter(function (a) {
+        return a !== protect && a.stage >= 2 && !a.hidden && !a.rest && tierOf(a) === 'common';
+      });
+      if (!candidates.length) break;
+      candidates.sort(function (a, b) { return a.order - b.order; });
+      evictAnimal(candidates[0]);
+      active--;
+    }
+  }
+
+  function returnFromRest(an) {
+    an.rest = false;
+    an.hidden = true;
+    an.emerge = 0;
+    an.returnAt = state.elapsed + 2.6;
+    an.returnStage = Math.max(an.stage, 2);
+    an.order = state.elapsed;
+    toast('Revoilà ' + an.def.name + ' !', 2400);
+  }
+
+  function spawnTick() {
+    enforceCap(0, null);
+    var peeks = state.animals.filter(function (a) { return a.stage === 1 && !a.hidden; });
+    if (peeks.length) {
+      peeks.sort(function (a, b) { return a.order - b.order; });
+      promoteArrival(peeks[0]);
+      return;
+    }
+    var outCount = state.animals.filter(function (a) { return a.stage >= 2 && !a.rest; }).length;
+    var phase = state.phase;
+    var stage2 = state.animals.filter(function (a) { return a.stage === 2 && !a.hidden; });
+    var available = state.animals.filter(function (a) {
+      return (a.stage === 0 || a.rest) && !(a.def.event);
+    });
+    function sortedFor(tier) {
+      return available.filter(function (a) { return tierOf(a) === tier; }).sort(function (a, b) {
+        return (a.rest ? 1 : 0) - (b.rest ? 1 : 0) || a.order - b.order;
+      });
+    }
+    var commons = sortedFor('common');
+    var rares = sortedFor('rare');
+    var epics = sortedFor('epic');
+    var u = (phase < 0.4 || outCount < 3) ? 0 : 0.12 + 0.70 * (phase - 0.4);
+    var m = (phase < 0.12 || outCount < 2) ? 0 : 0.15 + 0.50 * phase;
+    var p = Math.random();
+    var chosen = null;
+    if (epics.length && p < u) chosen = epics[0];
+    else if (rares.length && p < u + m) chosen = rares[0];
+    if (!chosen) {
+      if (!(stage2.length && Math.random() >= 0.65)) {
+        chosen = commons[0] || (m > 0 && rares[0]) || (u > 0 && epics[0]) || null;
+      }
+    }
+    if (chosen) {
+      enforceCap(1, chosen);
+      if (chosen.rest) {
+        returnFromRest(chosen);
+        return;
+      }
+      chosen.stage = 1;
+      chosen.hidden = false;
+      chosen.emerge = Math.min(chosen.emerge || 0, 0.35);
+      chosen.order = state.elapsed;
+      toastPeek(chosen);
+    } else if (stage2.length) {
+      promoteSettle(stage2[Math.floor(Math.random() * stage2.length)]);
+    }
+  }
+
+  function resetAllAnimals() {
+    state.animals.forEach(function (an) {
+      an.stage = 0;
+      an.emerge = 0;
+      an.hidden = false;
+      an.rest = false;
+      an.returnAt = 0;
+      an.returnStage = 0;
+      an.order = Math.random();
+      an.notified = false;
+      an.box = null;
+    });
+  }
+
+  function triggerScare() {
+    state.scared = true;
+    state.bucket = 1;
+    var visible = [];
+    state.animals.forEach(function (an) {
+      if (an.stage === 1) {
+        an.stage = 0;
+        an.emerge = 0;
+        an.hidden = false;
+        an.returnAt = 0;
+      } else if (an.stage >= 2 && !an.hidden && !an.rest) {
+        visible.push(an);
+      }
+    });
+    visible.sort(function (a, b) { return (b.def.size || 0) - (a.def.size || 0); });
+    visible.forEach(function (an) {
+      an.hidden = true;
+      an.emerge = 0;
+      an.returnStage = an.stage;
+      an.returnAt = 0;
+    });
+    showNoiseAlert();
+    toast(state.afterNoise === 0 ? "Trop de bruit… tout le monde s'en va." : "Trop de bruit… ils courent se cacher.", 2400);
+  }
+
+  function endScare() {
+    state.scared = false;
+    if (state.afterNoise === 0) {
+      resetAllAnimals();
+      state.spawnClock = 0;
+      state.firstTick = true;
+      toast('Le calme revient… on recommence depuis le début.', 2800);
+    } else if (state.afterNoise === 1) {
+      var list = state.animals.filter(function (a) {
+        return a.hidden && a.stage >= 2 && !a.rest && a.returnAt === 0;
+      });
+      for (var i = list.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i];
+        list[i] = list[j];
+        list[j] = tmp;
+      }
+      list.forEach(function (an, idx) {
+        an.returnAt = state.elapsed + 3.6 + 4.5 * Math.floor(idx / 3) + (idx % 3) * 0.3;
+        an.hidden = true;
+        an.emerge = 0;
+      });
+      toast('Le calme revient… ils reviennent par petits groupes.', 2800);
+    } else {
+      state.animals.forEach(function (an) {
+        if (an.hidden && an.stage >= 2 && !an.rest && an.returnAt === 0) {
+          an.returnAt = state.elapsed + 3.6 + 0.4 * Math.random();
+          an.hidden = true;
+          an.emerge = 0;
+        }
+      });
+      toast('Le calme revient… tout le monde revient !', 2800);
+    }
+  }
 
   function update(dt) {
     state.elapsed += dt;
     readNoise(dt);
-    var quiet = state.noise < state.limit;
-    if (quiet) {
-      var margin = 1 - state.noise / Math.max(1, state.limit);
-      var paceK = state.paceStep / 0.0445;
-      state.calm = clamp(state.calm + dt * (0.0018 + 0.003 * margin) * paceK * state.speed, 0, 1);
-      state.calmSeconds += dt;
-    } else {
-      var pressure = Math.min(1, (state.noise - state.limit) / 30);
-      var perAnimal = 0.65 - 0.3 * pressure;
-      state.calm = clamp(state.calm - dt * state.paceStep / perAnimal, 0, 1);
-    }
+    var pat = PATIENCE[state.patience] || PATIENCE[0];
+    var over = state.noise - state.limit;
+    var rate = over > 0
+      ? pat[0] + (pat[1] - pat[0]) * clamp(over / 0.15, 0, 1)
+      : -pat[2];
+    state.bucket = clamp(state.bucket + rate * dt, 0, 1);
 
-    if (state.noise >= state.limit) noiseHighTime += dt;
-    else noiseHighTime = Math.max(0, noiseHighTime - dt * 2);
-    if (noiseHighTime >= 0.45 && state.elapsed >= noiseAlertNextAt) {
-      showNoiseAlert();
-      noiseAlertNextAt = state.elapsed + 9;
-      noiseHighTime = 0;
-    }
-    for (var i = 0; i < state.animals.length; i++) {
-      var an = state.animals[i];
-      var d = an.def;
-      var th = an.threshold;
-      var stay = Math.min(0.018, th * 0.4);
-      var want = state.calm > (an.visible ? th - stay : th);
-      an.visible = want;
-      an.emerge = clamp(an.emerge + (want ? 1 : -1) * dt * (want ? 0.42 : 1.35), 0, 1);
-      if (!an.notified && an.emerge >= 0.8) {
-        an.notified = true;
-        state.sessionFound.add(d.key);
-        updateHudCounts();
-        if (saved.album.indexOf(d.key) === -1) {
-          saved.album.push(d.key);
-          state.newDiscoveries++;
-          persist();
-          toast('Nouvelle rencontre : ' + d.name);
-          chime();
-          popHud();
+    if (!state.scared && state.bucket >= 1) triggerScare();
+    else if (state.scared && state.bucket <= 0.15) endScare();
+
+    if (state.scared) {
+      var still = state.animals.filter(function (a) { return a.stage >= 2 && !a.hidden && !a.rest; });
+      still.sort(function (a, b) { return (b.def.size || 0) - (a.def.size || 0); });
+      still.forEach(function (an) {
+        an.hidden = true;
+        an.emerge = 0;
+        an.returnStage = an.stage;
+        an.returnAt = 0;
+      });
+    } else if (state.bucket < 0.2) {
+      state.calmSeconds += dt;
+      state.spawnClock += dt;
+      var wait = state.firstTick ? Math.min(6, tickInterval()) : tickInterval();
+      if (state.spawnClock >= wait) {
+        state.spawnClock = 0;
+        state.firstTick = false;
+        spawnTick();
+      }
+      for (var i = 0; i < state.animals.length; i++) {
+        var an = state.animals[i];
+        if (an.hidden && an.returnAt > 0 && state.elapsed >= an.returnAt) {
+          an.hidden = false;
+          an.returnAt = 0;
+          if (an.returnStage >= 2) an.stage = Math.max(an.stage, an.returnStage);
         }
-      } else if (an.notified && an.emerge <= 0.05) {
-        an.notified = false;
       }
     }
+
+    state.phase = clamp(state.elapsed / (60 * phaseMinutes()), 0, 1);
+
+    for (var k = 0; k < state.animals.length; k++) {
+      var a = state.animals[k];
+      if (a.hidden || a.stage === 0) {
+        if (a.emerge > 0) a.emerge = clamp(a.emerge - dt * 2.2, 0, 1);
+      } else if (a.stage === 1) {
+        a.emerge = clamp(a.emerge + dt * 0.7, 0, 0.35);
+      } else {
+        a.emerge = clamp(a.emerge + dt * 0.7, 0, 1);
+      }
+    }
+
     state.uiAcc += dt;
     if (state.uiAcc >= 0.08) {
       state.uiAcc = 0;
@@ -829,34 +1215,42 @@
     }
   }
 
+  var wakeLock = null;
+
+  function requestWakeLock() {
+    if (!navigator.wakeLock || wakeLock) return;
+    try {
+      navigator.wakeLock.request('screen').then(function (lock) {
+        wakeLock = lock;
+        lock.addEventListener('release', function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function releaseWakeLock() {
+    if (!wakeLock) return;
+    try { wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+
   function resetSession() {
-    state.calm = 0;
     state.noise = 0;
+    state.bucket = 0;
+    state.scared = false;
     state.calmSeconds = 0;
     state.newDiscoveries = 0;
     state.elapsed = 0;
+    state.phase = 0;
+    state.spawnClock = 0;
+    state.firstTick = true;
     state.sessionFound = new Set();
     state.uiAcc = 0;
-    noiseHighTime = 0;
-    noiseAlertNextAt = 0;
     hideNoiseAlert();
-
-    // Ordre d'apparition aleatoire a chaque partie
-    var order = state.animals.map(function (_, i) { return i; });
-    for (var k = order.length - 1; k > 0; k--) {
-      var j = Math.floor(Math.random() * (k + 1));
-      var tmp = order[k];
-      order[k] = order[j];
-      order[j] = tmp;
-    }
-    for (var pos = 0; pos < order.length; pos++) {
-      state.animals[order[pos]].threshold = 0.012 + pos * state.paceStep;
-    }
-
+    resetAllAnimals();
     state.animals.forEach(function (an) {
       an.emerge = 0;
-      an.visible = false;
-      an.notified = false;
       an.box = null;
     });
     hideInfo();
@@ -876,10 +1270,12 @@
     $('simIn').value = state.simValue;
     ensureAudio();
     startAmbience();
+    requestWakeLock();
     if (!state.sim && state.mic !== 'on' && state.meter !== 'on' && state.meter !== 'pending') enableMic();
     updateMicUI();
     updateMeters();
     updateHudCounts();
+    updatePaceNote();
     wakeUi();
   }
 
@@ -887,6 +1283,7 @@
     if (state.mode !== 'playing') return;
     state.mode = 'paused';
     hideNoiseAlert();
+    releaseWakeLock();
     clearTimeout(bareTimer);
     document.body.classList.remove('bare');
     document.body.classList.add('paused');
@@ -900,6 +1297,7 @@
     state.mode = 'playing';
     lastTime = 0;
     ensureAudio();
+    requestWakeLock();
     wakeUi();
   }
 
@@ -908,6 +1306,7 @@
     state.mode = 'recap';
     hideNoiseAlert();
     stopAmbience();
+    releaseWakeLock();
     clearTimeout(bareTimer);
     hideInfo();
     document.body.classList.remove('playing', 'paused', 'bare');
@@ -927,6 +1326,7 @@
     stopAllSheets();
     hideNoiseAlert();
     stopAmbience();
+    releaseWakeLock();
     clearTimeout(bareTimer);
     hideInfo();
     state.mode = 'idle';
@@ -988,17 +1388,23 @@
   }
 
   function stopAllSheets() {
-    ['album', 'settings', 'recap', 'paused'].forEach(function (id) {
+    ['album', 'settings', 'recap', 'paused', 'michelp'].forEach(function (id) {
       var el = $(id);
       if (el) el.hidden = true;
     });
+  }
+
+  function lockedHint(d) {
+    if (d.rarity === 'epic') return "Visiteur épique : il faut un long moment de calme pour le voir.";
+    if (d.rarity === 'rare') return "Visiteur rare : il se montre vers la fin de la partie, si le calme dure.";
+    return 'Reste calme pour faire sa rencontre dans ce décor.';
   }
 
   function buildAlbum() {
     var box = $('albumGrid');
     box.innerHTML = '';
     var total = SC.animals.length;
-    $('albumCount').textContent = saved.album.length + ' / ' + total;
+    $('albumCount').textContent = albumSeen() + ' / ' + total;
 
     SC.sceneOrder.forEach(function (sid) {
       var sc = SC.scene(sid);
@@ -1008,7 +1414,7 @@
 
       var h3 = document.createElement('h3');
       h3.textContent = sc.name;
-      var found = sc.animals.filter(function (a) { return saved.album.indexOf(a.key) !== -1; }).length;
+      var found = sc.animals.filter(function (a) { return albumCount(a.key) > 0; }).length;
       var meta = document.createElement('small');
       meta.textContent = found + ' / ' + sc.animals.length + ' découverts';
       h3.appendChild(meta);
@@ -1017,7 +1423,8 @@
       var grid = document.createElement('div');
       grid.className = 'grid';
       sc.animals.forEach(function (d) {
-        var unlocked = saved.album.indexOf(d.key) !== -1;
+        var count = albumCount(d.key);
+        var unlocked = count > 0;
         var card = document.createElement('article');
         card.className = 'an ' + d.rarity + (unlocked ? '' : ' locked');
 
@@ -1032,9 +1439,15 @@
         pill.className = 'pill ' + d.rarity;
         pill.textContent = RARITY[d.rarity] || RARITY.common;
         var small = document.createElement('small');
-        small.textContent = unlocked ? d.desc : 'Reste calme pour faire sa rencontre dans ce décor.';
+        small.textContent = unlocked ? d.desc : lockedHint(d);
 
         card.append(cv, b, pill, small);
+        if (unlocked) {
+          var seen = document.createElement('small');
+          seen.className = 'seen';
+          seen.textContent = 'Vu ' + count + ' fois';
+          card.appendChild(seen);
+        }
         if (unlocked && d.where) {
           var where = document.createElement('small');
           where.className = 'where';
@@ -1112,6 +1525,13 @@
     var p = document.createElement('p');
     p.textContent = d.desc;
     info.append(nm, p);
+    var seenCount = albumCount(d.key);
+    if (seenCount > 0) {
+      var seenLine = document.createElement('p');
+      seenLine.className = 'seen';
+      seenLine.textContent = 'Vu ' + seenCount + ' fois.';
+      info.appendChild(seenLine);
+    }
     if (d.where) {
       var where = document.createElement('p');
       where.className = 'where';
@@ -1171,11 +1591,11 @@
       $('hudT').textContent = timerText();
     }
     placeBelowBar();
-    var pct = clamp(state.noise, 0, 100);
-    var lim = state.limit;
+    var pct = clamp(state.noise, 0, 1) * 100;
+    var lim = clamp(state.limit, 0, 1) * 100;
     document.querySelectorAll('.meter-fill').forEach(function (el) { el.style.width = pct + '%'; });
     document.querySelectorAll('.meter-mark').forEach(function (el) { el.style.left = lim + '%'; });
-    document.querySelectorAll('.meter').forEach(function (el) { el.classList.toggle('hot', state.noise >= lim); });
+    document.querySelectorAll('.meter').forEach(function (el) { el.classList.toggle('hot', state.noise >= state.limit); });
   }
 
   function timerText() {
@@ -1187,9 +1607,10 @@
     var total = state.scene ? state.scene.animals.length : 0;
     $('hudN').textContent = state.sessionFound.size + '/' + total;
     var albumTotal = SC.animals.length;
-    $('albumCount').textContent = saved.album.length + ' / ' + albumTotal;
-    $('btnAlbum0').textContent = saved.album.length
-      ? "Voir l'album des " + castPlural() + ' (' + saved.album.length + '/' + albumTotal + ')'
+    var seen = albumSeen();
+    $('albumCount').textContent = seen + ' / ' + albumTotal;
+    $('btnAlbum0').textContent = seen
+      ? "Voir l'album des " + castPlural() + ' (' + seen + '/' + albumTotal + ')'
       : "Voir l'album des " + castPlural();
   }
 
@@ -1280,24 +1701,30 @@
   function updatePaceNote() {
     var el = $('paceNote');
     if (!el) return;
-    var sec = Math.round(0.046 / ((0.0018 + 0.003) * state.speed));
-    el.textContent = "En silence, un nouvel animal sort environ toutes les " + sec + ' s de calme.';
+    var st = tickInterval();
+    var firstPeek = Math.min(6, st);
+    var arrival = st * 2;
+    el.textContent = "En silence : premier œil vers " + Math.round(firstPeek) + ' s, nouvel animal environ toutes les ' + Math.round(arrival) + ' s.';
+    var after = $('afterNote');
+    if (after) after.textContent = AFTER_NOTES[state.afterNoise] || AFTER_NOTES[0];
   }
 
   function setLimit(v) {
-    v = clamp(Math.round(Number(v) || 0), 4, 96);
+    v = clamp(Number(v) || 0, 0.04, 0.96);
     state.limit = v;
     saved.settings.limit = v;
+    var pct = Math.round(v * 100);
     var l1 = $('lim1');
     var l2 = $('lim2');
-    if (l1 && l1.value !== String(v)) l1.value = v;
-    if (l2 && l2.value !== String(v)) l2.value = v;
+    if (l1 && Number(l1.value) !== pct) l1.value = pct;
+    if (l2 && Number(l2.value) !== pct) l2.value = pct;
     syncGoalButtons();
   }
 
   function syncGoalButtons() {
     document.querySelectorAll('#segGoal button').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.limit));
+      var val = Number(b.dataset.val);
+      b.setAttribute('aria-pressed', String(Math.abs(val - state.limit) < 0.005));
     });
   }
 
@@ -1362,11 +1789,19 @@
   function openSettings() {
     $('chkSounds').checked = state.sounds;
     $('chkSim').checked = state.sim;
+    document.querySelectorAll('#segPat button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.patience));
+    });
+    document.querySelectorAll('#segAfter button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.afterNoise));
+    });
+    updatePaceNote();
     updateMicUI();
     showSheet('settings');
   }
 
   window.addEventListener('pagehide', function () {
+    releaseWakeLock();
     if (meterSession) {
       try { meterSession.disconnect(); } catch (e) {}
     }
@@ -1395,18 +1830,32 @@
 
     var l1 = $('lim1');
     var l2 = $('lim2');
-    l1.value = state.limit;
-    l2.value = state.limit;
+    l1.value = Math.round(state.limit * 100);
+    l2.value = Math.round(state.limit * 100);
     setLimit(state.limit);
-    l1.addEventListener('input', function () { setLimit(l1.value); });
-    l2.addEventListener('input', function () { setLimit(l2.value); });
+    l1.addEventListener('input', function () { setLimit(Number(l1.value) / 100); });
+    l2.addEventListener('input', function () { setLimit(Number(l2.value) / 100); });
     l1.addEventListener('change', persist);
     l2.addEventListener('change', persist);
 
-    wireSeg('segDur', function (val) { state.duration = Number(val); });
+    wireSeg('segDur', function (val) {
+      state.duration = Number(val);
+      updatePaceNote();
+    });
     wireSeg('segGoal', function (val) {
-      setLimit(val);
+      setLimit(Number(val));
       persist();
+    });
+    wireSeg('segPat', function (val) {
+      state.patience = Number(val);
+      saved.settings.patience = state.patience;
+      persist();
+    });
+    wireSeg('segAfter', function (val) {
+      state.afterNoise = Number(val);
+      saved.settings.afterNoise = state.afterNoise;
+      persist();
+      updatePaceNote();
     });
     wireSeg('segSpeed', function (val) {
       state.speed = Number(val);
@@ -1420,8 +1869,14 @@
     document.querySelectorAll('#segSpeed button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.val) - state.speed) < 0.01));
     });
+    document.querySelectorAll('#segPat button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.patience));
+    });
+    document.querySelectorAll('#segAfter button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.afterNoise));
+    });
     var pressedDur = document.querySelector('#segDur button[aria-pressed="true"]');
-    if (pressedDur) state.duration = Number(pressedDur.dataset.val);
+    state.duration = pressedDur ? Number(pressedDur.dataset.val) : 300;
 
     $('chkSounds').checked = state.sounds;
     $('chkSounds').addEventListener('change', function (ev) {
@@ -1483,6 +1938,7 @@
     $('btnHome').addEventListener('click', goHome);
     $('btnAlbum3').addEventListener('click', openAlbum);
     $('menuBtn').addEventListener('click', wakeUi);
+    if ($('btnMicRetry')) $('btnMicRetry').addEventListener('click', enableMic);
 
     $('segScene').addEventListener('click', function (ev) {
       var b = ev.target.closest('button');
@@ -1492,6 +1948,7 @@
       buildScenePicker();
       updateHudCounts();
       updateMeters();
+      updatePaceNote();
       $('hudT').textContent = timerText();
     });
 
@@ -1525,6 +1982,14 @@
 
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && state.mode === 'playing') pauseSession();
+      else if (!document.hidden && state.mode === 'playing') requestWakeLock();
+    });
+    document.addEventListener('fullscreenchange', function () {
+      try {
+        if (document.fullscreenElement && matchMedia('(pointer:coarse)').matches && screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(function () {});
+        }
+      } catch (e) {}
     });
 
     document.body.classList.add('idle');
