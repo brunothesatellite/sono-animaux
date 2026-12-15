@@ -105,7 +105,6 @@
   var micStream = null;
   var timeBuf = null;
   var baselineDb = null;
-  var ambienceNodes = null;
   var meterSession = null;
 
   function ensureAudio() {
@@ -119,43 +118,14 @@
 
   function startAmbience() {
     var ac = ensureAudio();
-    if (!ac || !state.sounds || ambienceNodes) return;
-    var len = ac.sampleRate * 2;
-    var buf = ac.createBuffer(1, len, ac.sampleRate);
-    var d = buf.getChannelData(0);
-    var last = 0;
-    for (var i = 0; i < len; i++) {
-      var white = Math.random() * 2 - 1;
-      last = (last + 0.02 * white) / 1.02;
-      d[i] = last * 3.2;
-    }
-    var src = ac.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    var lp = ac.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 420;
-    var g = ac.createGain();
-    g.gain.value = 0.0001;
-    src.connect(lp);
-    lp.connect(g);
-    g.connect(ac.destination);
-    src.start();
-    g.gain.exponentialRampToValueAtTime(0.14, ac.currentTime + 2.5);
-    ambienceNodes = { src: src, gain: g };
+    if (!ac || !state.sounds || !SC.ambience) return;
+    if (SC.ambience.current()) return;
+    var preset = (state.scene && state.scene.ambience) || 'savane';
+    SC.ambience.start(ac, preset);
   }
 
   function stopAmbience() {
-    if (!ambienceNodes) return;
-    try {
-      var ac = audioCtx;
-      var n = ambienceNodes;
-      ambienceNodes = null;
-      if (ac) {
-        n.gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
-        n.src.stop(ac.currentTime + 0.45);
-      }
-    } catch (e) { ambienceNodes = null; }
+    if (SC.ambience) SC.ambience.stop();
   }
 
   function chime() {
@@ -385,6 +355,16 @@
     };
   }
 
+  function sceneEnv(t) {
+    var sc = state.scene || {};
+    return {
+      W: W, H: H, t: t, baseScale: baseScale, panX: state.panX,
+      night: state.night || !!sc.night,
+      dark: !!sc.dark,
+      aquatic: !!sc.aquatic
+    };
+  }
+
   function drawWings(d, flap) {
     var w = d.wing;
     if (!w) return;
@@ -408,9 +388,38 @@
     ctx.restore();
   }
 
+  function animalGlow(d, cx, cy, scale, alpha, t, phase) {
+    if (!d.glow) return;
+    var g = typeof d.glow === 'string' ? { color: d.glow } : d.glow;
+    var color = g.color || '#7ff3ff';
+    var pulse = g.speed ? (0.72 + 0.28 * Math.sin(t * g.speed + phase)) : 1;
+    SC.draw.glow(ctx, cx, cy, d.size * (g.radius || 0.95) * scale, color,
+      alpha * (g.intensity !== undefined ? g.intensity : 0.55) * pulse);
+  }
+
+  function resolvePerch(d) {
+    var sc = state.scene;
+    if (typeof d.perchSpot === 'number' && sc && sc.perchSpots && sc.perchSpots[d.perchSpot]) {
+      var p = sc.perchSpots[d.perchSpot];
+      if (Array.isArray(p)) return { x: p[0], y: p[1] };
+      return { x: p.x, y: p.y };
+    }
+    if (typeof d.perchY === 'number') {
+      return { x: typeof d.perchX === 'number' ? d.perchX : d.x, y: d.perchY };
+    }
+    return null;
+  }
+
+  function drawFoldedWing(d) {
+    var w = d.wing;
+    if (!w) return;
+    SC.ell(ctx, w.x - w.span * 0.04, w.y + w.span * 0.14, w.span * 0.34, w.span * 0.15, w.color, 0.5);
+  }
+
   function drawOneAnimal(an, preview) {
     var d = an.def;
     var L = animalLayout(d);
+    var row = L.row;
     an.box = null;
     var em = preview ? (an.idx < 3 ? 1 : 0) : an.emerge;
     if (em <= 0.01) return;
@@ -422,10 +431,42 @@
     var mood = preview ? 0.9 : clamp(0.35 + 0.65 * state.calm, 0, 1);
     var bw = d.size * 0.9 * L.scale;
     var bh = d.size * L.scale;
+    var t0 = state.t + an.phase;
+    var motion = d.motion || 'ground';
+    var face = d.dir < 0 ? -1 : 1;
 
-    if (d.motion === 'fly') {
-      var t = state.t + an.phase;
+    if (motion === 'fly') {
+      var t = t0;
       var scale = L.scale * (d.flyScale || 1.2) * pop;
+      var perch = resolvePerch(d);
+      if (perch) {
+        var px = layoutX(perch.x, row);
+        var py = H * perch.y;
+        var enterSideX = d.dir < 0 ? W + d.size * scale : -d.size * scale;
+        var perchX = enterSideX + (px - enterSideX) * sm;
+        var perchY = py - Math.sin(Math.PI * sm) * H * 0.07;
+        var perched = em > 0.965;
+        var idleBob = perched ? Math.sin(t * 1.2) * 1.4 : 0;
+        var perchBank = perched ? 0 : Math.sin(t * 1.1) * 0.045 * face;
+        animalGlow(d, px, py - d.size * 0.45 * scale, scale, alpha, state.t, an.phase);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(perchX, perchY + idleBob);
+        ctx.rotate(perchBank);
+        ctx.scale(scale * face, scale);
+        ctx.lineJoin = 'round';
+        if (perched) {
+          drawFoldedWing(d);
+        } else {
+          var perchFlap = d.flyStyle === 'flutter' ? 15 : (d.flyStyle === 'soar' ? 4 : 9);
+          drawWings(d, t * perchFlap);
+        }
+        d.draw(ctx, t, mood);
+        ctx.restore();
+        an.box = { x: px - bw / 2, y: py - bh, w: bw, h: bh, cx: px, top: py - bh };
+        return;
+      }
+
       var enterX = L.x + (d.dir < 0 ? 1 : -1) * W * 0.18;
       var driftX = 0;
       if (d.flyStyle === 'soar') driftX = Math.cos(t * 0.32) * W * 0.05 * d.dir;
@@ -441,6 +482,7 @@
       var flapAmp = d.flyStyle === 'soar' ? 0.55 : 1;
       var bank = d.flyStyle === 'soar' ? Math.cos(t * 0.32) * 0.12 * d.dir : Math.sin(t * 0.9) * 0.05;
 
+      animalGlow(d, drawX, drawY - d.size * 0.4 * scale, scale, alpha, state.t, an.phase);
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(drawX, drawY);
@@ -452,6 +494,76 @@
       ctx.restore();
 
       an.box = { x: drawX - bw / 2, y: drawY - bh, w: bw, h: bh, cx: drawX, top: drawY - bh };
+      return;
+    }
+
+    if (motion === 'swim') {
+      var tSwim = t0;
+      var scaleSwim = L.scale * (d.swimScale || 1) * pop;
+      var hideSwimX = typeof d.hideX === 'number' ? layoutX(d.hideX, row) : L.x - d.dir * d.size * 0.8 * L.scale;
+      var swimX = hideSwimX + (L.x - hideSwimX) * sm;
+      var wander = d.swimWander !== undefined ? d.swimWander : 0.12;
+      swimX += Math.sin(tSwim * 0.5) * d.size * wander * L.scale;
+      var swimSpeed = d.swimSpeed || 1.6;
+      var swimY = L.y + Math.sin(tSwim * swimSpeed) * d.size * (d.swimBob !== undefined ? d.swimBob : 0.045) * L.scale;
+      var swimTilt = Math.sin(tSwim * swimSpeed * 0.8 + 0.6) * (d.swimTilt !== undefined ? d.swimTilt : 0.05);
+      animalGlow(d, swimX, swimY - d.size * 0.4 * scaleSwim, scaleSwim, alpha, state.t, an.phase);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(swimX, swimY);
+      ctx.rotate(swimTilt * face);
+      ctx.scale(scaleSwim * face, scaleSwim);
+      ctx.lineJoin = 'round';
+      d.draw(ctx, tSwim, mood);
+      ctx.restore();
+      an.box = { x: swimX - bw / 2, y: swimY - bh, w: bw, h: bh, cx: swimX, top: swimY - bh };
+      return;
+    }
+
+    if (motion === 'burrow') {
+      var groundY = H * (typeof d.hideY === 'number' ? d.hideY : row.y);
+      var bx = typeof d.burrowX === 'number' ? d.burrowX : d.x;
+      var burrowDrawX = layoutX(bx, row);
+      var riseBurrow = (1 - em) * d.size * 1.15 * L.scale;
+      var alphaBurrow = clamp(em * 2.6, 0, 1);
+      if (state.scene.shadows && em > 0.12) {
+        ctx.save();
+        ctx.globalAlpha = alphaBurrow * 0.2 * em;
+        SC.ell(ctx, burrowDrawX, groundY + 2, d.size * 0.42 * L.scale * (0.55 + 0.45 * em), d.size * 0.09 * L.scale, '#3a2a16');
+        ctx.restore();
+      }
+      animalGlow(d, burrowDrawX, groundY - d.size * 0.45 * L.scale - riseBurrow * 0.4, L.scale, alphaBurrow, state.t, an.phase);
+      ctx.save();
+      var halfWB = d.size * 1.8 * L.scale;
+      var topB = groundY - d.size * 2.8 * L.scale;
+      ctx.beginPath();
+      ctx.rect(burrowDrawX - halfWB, topB, halfWB * 2, groundY - topB + 1);
+      ctx.clip();
+      ctx.globalAlpha = alphaBurrow;
+      ctx.translate(burrowDrawX, groundY + riseBurrow);
+      ctx.scale(L.scale * pop * face, L.scale * pop);
+      ctx.rotate(Math.sin(t0 * 2.6) * 0.015 * em);
+      ctx.lineJoin = 'round';
+      d.draw(ctx, t0, mood);
+      ctx.restore();
+      an.box = { x: burrowDrawX - bw / 2, y: groundY - bh, w: bw, h: bh, cx: burrowDrawX, top: groundY - bh };
+      return;
+    }
+
+    if (motion === 'climb') {
+      var climbX = layoutX(d.x, row);
+      var climbY = H * (typeof d.climbY === 'number' ? d.climbY : row.y);
+      var creep = Math.sin(t0 * 0.7) * d.size * 0.018 * L.scale;
+      animalGlow(d, climbX, climbY - d.size * 0.45 * L.scale, L.scale, alpha, state.t, an.phase);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(climbX, climbY + creep);
+      if (d.climbAngle) ctx.rotate(d.climbAngle * face);
+      ctx.scale(L.scale * pop * face, L.scale * pop);
+      ctx.lineJoin = 'round';
+      d.draw(ctx, t0, mood);
+      ctx.restore();
+      an.box = { x: climbX - bw / 2, y: climbY - bh, w: bw, h: bh, cx: climbX, top: climbY - bh };
       return;
     }
 
@@ -468,6 +580,8 @@
       SC.ell(ctx, L.x, L.y + 2, d.size * 0.42 * L.scale * (0.55 + 0.45 * em), d.size * 0.09 * L.scale, '#3a2a16');
       ctx.restore();
     }
+
+    animalGlow(d, drawX, L.y - d.size * 0.45 * L.scale, L.scale, alpha, state.t, an.phase);
 
     ctx.save();
     var halfW = d.size * 1.7 * L.scale;
@@ -504,7 +618,7 @@
 
   function drawAnimals() {
     var preview = state.mode === 'idle';
-    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX, night: state.night };
+    var env = sceneEnv(state.t);
     var rows = state.scene.rows;
     var order = [];
     for (var r = 0; r < rows.length; r++) {
@@ -524,10 +638,16 @@
       ctx.clearRect(0, 0, W, H);
       return;
     }
-    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX, night: state.night };
+    var env = sceneEnv(state.t);
     state.scene.backdrop(ctx, env, state.t);
+    if (env.aquatic) {
+      SC.draw.waterRays(ctx, env, state.t);
+      SC.draw.caustics(ctx, env, state.t);
+    }
     drawAnimals();
+    if (env.aquatic) SC.draw.bubbles(ctx, env, state.t);
     state.scene.foreground(ctx, env, state.t);
+    if (state.scene.particles) SC.draw.particles(ctx, env, state.t, state.scene.particles);
   }
 
   var toastTimer = 0;
@@ -859,6 +979,18 @@
         small.textContent = unlocked ? d.desc : 'Reste calme pour le rencontrer dans ce décor.';
 
         card.append(cv, b, pill, small);
+        if (unlocked && d.where) {
+          var where = document.createElement('small');
+          where.className = 'where';
+          where.textContent = 'Où le voir : ' + d.where;
+          card.appendChild(where);
+        }
+        if (unlocked && d.fact) {
+          var fact = document.createElement('small');
+          fact.className = 'fact';
+          fact.textContent = d.fact;
+          card.appendChild(fact);
+        }
         grid.appendChild(card);
       });
       group.appendChild(grid);
@@ -897,9 +1029,18 @@
     cv.height = h;
     c.clearRect(0, 0, w, h);
     var bs = Math.min(w / 1150, h / 740);
-    var env = { W: w, H: h, t: 0.6, baseScale: bs, night: state.night };
+    var env = {
+      W: w, H: h, t: 0.6, baseScale: bs, panX: 0,
+      night: state.night || !!sc.night, dark: !!sc.dark, aquatic: !!sc.aquatic
+    };
     sc.backdrop(c, env, 0.6);
+    if (env.aquatic) {
+      SC.draw.waterRays(c, env, 0.6);
+      SC.draw.caustics(c, env, 0.6);
+    }
+    if (env.aquatic) SC.draw.bubbles(c, env, 0.6);
     sc.foreground(c, env, 0.6);
+    if (sc.particles) SC.draw.particles(c, env, 0.6, sc.particles);
   }
 
   function showInfo(d, box) {
@@ -915,6 +1056,20 @@
     var p = document.createElement('p');
     p.textContent = d.desc;
     info.append(nm, p);
+    if (d.where) {
+      var where = document.createElement('p');
+      where.className = 'where';
+      var wl = document.createElement('b');
+      wl.textContent = 'Où le voir : ';
+      where.append(wl, document.createTextNode(d.where));
+      info.appendChild(where);
+    }
+    if (d.fact) {
+      var fact = document.createElement('p');
+      fact.className = 'fact';
+      fact.textContent = d.fact;
+      info.appendChild(fact);
+    }
     info.classList.add('on');
     var iw = info.offsetWidth || 280;
     var ih = info.offsetHeight || 100;
@@ -1069,7 +1224,7 @@
   function updatePaceNote() {
     var el = $('paceNote');
     if (!el) return;
-    var sec = Math.round(0.0445 / ((0.0018 + 0.003) * state.speed));
+    var sec = Math.round(0.046 / ((0.0018 + 0.003) * state.speed));
     el.textContent = "En silence, un nouvel animal sort environ toutes les " + sec + ' s de calme.';
   }
 

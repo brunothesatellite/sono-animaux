@@ -459,6 +459,15 @@ body.bare { cursor: none; }
   line-height: 1.15;
 }
 #info p { margin: 0; font-size: 14.5px; line-height: 1.35; }
+#info p.where {
+  font-size: 13px;
+  line-height: 1.3;
+  color: #5a4632;
+  border-top: 1.5px dashed rgba(44, 32, 21, .22);
+  padding-top: 5px;
+}
+#info p.where b { color: var(--clay); font-weight: 700; }
+#info p.fact { font-size: 13px; line-height: 1.3; font-style: italic; color: #4a3a28; }
 
 .pill {
   align-self: flex-start;
@@ -557,6 +566,8 @@ body.bare { cursor: none; }
 .an canvas { width: 100%; height: auto; display: block; aspect-ratio: 4 / 3; border-radius: 12px; background: #f3e6c8; }
 .an b { font-family: var(--display); font-size: 18px; }
 .an small { font-size: 13px; line-height: 1.35; }
+.an small.where { font-size: 12.5px; color: #5a4632; }
+.an small.fact { font-size: 12.5px; font-style: italic; color: #4a3a28; }
 .an.rare { border-color: #3f9cc6; box-shadow: 0 0 0 3px rgba(110, 190, 230, .3); }
 .an.epic { border-color: #c9950f; background: linear-gradient(#fff8dd, #ffedb5); box-shadow: 0 0 0 3px rgba(245, 190, 50, .35); }
 .an.locked { border-style: dashed; opacity: .8; }

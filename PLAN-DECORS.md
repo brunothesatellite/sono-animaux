@@ -2,7 +2,8 @@
 
 Document de travail pour ajouter à Sono-animaux les environnements **Jungle, Océan, Banquise, Désert, Lac, Grandes profondeurs, Forêt et Ferme**.
 
-> Les listes d'espèces par décor ont été identifiées à partir du contenu du site de référence (données factuelles : noms d'animaux et d'environnements). Tous les dessins, animations, textes, descriptions et éléments de décor seront **créés de façon originale** pour Sono-animaux (canvas 2D, style plat, sans asset externe).
+> **Site de référence pour l'implémentation : https://shhclass.com/fr/**
+> Il sert de référence pour l'organisation des décors, les ambiances et les fonctionnalités attendues. Les listes d'espèces par décor ont été identifiées à partir de son contenu (données factuelles : noms d'animaux et d'environnements). Tous les dessins, animations, textes, descriptions et éléments de décor sont **créés de façon originale** pour Sono-animaux (canvas 2D, style plat, sans asset externe).
 
 ---
 
@@ -54,6 +55,25 @@ Chaque rangée possède dans `rowCover` des **éléments occultants** (herbes, b
 | P1 | **Perchoirs** | `scene.perchSpots` : branches/roseaux/rochers où poser les oiseaux ; animation de pose et de décollage. |
 | P2 | **Sons d'ambiance procéduraux** | Vagues, pluie/forêt, jungle, vent arctique, ruisseau, profondeurs, ferme : bruit filtré + oscillateurs générés en Web Audio (aucun fichier audio). |
 | P2 | **Fiche animal enrichie** | Deuxième ligne « où le voir » / petit fait original par animal ; pas de contenu repris du site de référence. |
+
+### 2.1 Contrat moteur disponible (implémenté)
+
+Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) sont en place dans le moteur. Chaque nouveau décor peut s'appuyer dessus :
+
+- **Champs de scène** (`SC.registerScene`) : `aquatic: true` (pas d'ombre par défaut, rayons/caustiques/bulles automatiques), `dark: true`, `night: true` (nuit forcée pour ce décor), `shadows` (défaut `false` si aquatic/dark), `particles` (une config ou un tableau), `perchSpots: [{ x, y }]` (fractions de l'écran), `ambience` (nom du preset sonore, défaut = id du décor). `rowCover` est optionnel.
+- **`env` transmis à `backdrop` / `foreground` / `rowCover`** : `{ W, H, t, baseScale, panX, night, dark, aquatic }` ; `night` tient compte du Mode Nuit utilisateur **et** de `scene.night`.
+- **Champs animal** :
+  - `motion: 'ground'` (défaut), `'swim'`, `'fly'`, `'burrow'`, `'climb'`.
+  - `ground` : `hideX` (glissement horizontal depuis derrière un occultant).
+  - `burrow` : sortie verticale sans glissement ; `burrowX` (fraction X du trou, défaut `x`), `hideY` (fraction H de la ligne de sol, défaut `row.y`). Dessiner le monticule/trou dans `rowCover`.
+  - `swim` : flottement sinusoïdal, pas de clip au sol ; `hideX`, `swimScale`, `swimSpeed`, `swimBob`, `swimWander`, `swimTilt`.
+  - `fly` : vol libre (`air`, `flyStyle: 'wave' | 'flutter' | 'soar'`, `flyScale`) ou perchoir via `perchSpot` (index dans `scene.perchSpots`) ou `perchX` + `perchY` ; approche en vol, pose avec ailes repliées, décollage pour se cacher.
+  - `climb` : posé sur tronc/branche ; `climbY` (fraction H, défaut `row.y`), `climbAngle`.
+  - `glow` : couleur (`'#7ff3ff'`) ou `{ color, radius, intensity, speed }` pour un halo bioluminescent pulsant.
+  - `where` et `fact` : textes de la fiche enrichie (« Où le voir » + petit fait), affichés dans la fiche au clic et dans l'album.
+- **Helpers de dessin (`SC.draw`)** : `waterRays(ctx, env, t, opts)`, `caustics`, `bubbles`, `kelp(ctx, x, baseY, h, t, phase, color)`, `aurora(ctx, env, t, opts)`, `glow(ctx, x, y, r, color, alpha)`, `particles(ctx, env, t, configs)`.
+- **Particules** (`scene.particles` ou `SC.draw.particles`) : `{ type, count, seed, color, color2, size, speed, opacity, when: 'night' | 'day' }` avec `fireflies`, `snow`, `sand`, `plankton`, `embers`, `petals`, `leaves`, `motes`.
+- **Ambiance sonore procédurale** (`js/ambience.js`) : presets `savane`, `ferme`, `foret`, `lac`, `desert`, `jungle`, `banquise`, `ocean`, `abysses` (alias `profondeurs`), à base de bruit filtré et d'oscillateurs Web Audio, sans fichier audio.
 
 ---
 
@@ -423,18 +443,18 @@ Après ces 8 décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
 ## 5. Ordre de livraison proposé
 
-| Étape | Contenu | Dépendances moteur | Session estimée |
-|---|---|---|---|
-| 0 | Évolutions moteur P0 (rythme auto, `motion`, cachettes) + tests | — | 1 |
-| 1 | Ferme (19) | P0 | 1–2 |
-| 2 | Forêt (20) | `burrow`, `climb` | 1–2 |
-| 3 | Lac (21) | `swim` eau douce, perchoirs | 1–2 |
-| 4 | Désert (20) | `burrow` | 1–2 |
-| 5 | Jungle (24) | `climb`, `perch`, `swim` | 2 |
-| 6 | Banquise (21) | aurores, neige, `swim` | 2 |
-| 7 | Océan (25) | `aquatic`, récifs, bulles | 2 |
-| 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 |
-| 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 |
+| Étape | Contenu | Dépendances moteur | Session estimée | État |
+|---|---|---|---|---|
+| 0 | Évolutions moteur P0 (rythme auto, `motion`, cachettes) + tests | — | 1 | ✅ fait |
+| 1 | Ferme (19) | P0 | 1–2 | ✅ fait |
+| 2 | Forêt (20) | `burrow`, `climb` | 1–2 | ✅ fait |
+| 3 | Lac (21) | `swim` eau douce, perchoirs | 1–2 | à faire |
+| 4 | Désert (20) | `burrow` | 1–2 | à faire |
+| 5 | Jungle (24) | `climb`, `perch`, `swim` | 2 | à faire |
+| 6 | Banquise (21) | aurores, neige, `swim` | 2 | à faire |
+| 7 | Océan (25) | `aquatic`, récifs, bulles | 2 | à faire |
+| 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 | à faire |
+| 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
 
 Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
 

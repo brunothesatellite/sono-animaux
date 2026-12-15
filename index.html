@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sono-animaux — Le safari du calme</title>
-<meta name="description" content="Sono-animaux : plus la classe est calme, plus les animaux de la savane s'approchent. Le micro mesure seulement le volume sonore, rien n'est enregistré.">
+<meta name="description" content="Sono-animaux : plus la classe est calme, plus les animaux s'approchent. Le micro mesure seulement le volume sonore, rien n'est enregistré.">
 <meta name="theme-color" content="#d9b06a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23c65a2e'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fff7e8'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c65a2e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<canvas id="scene" aria-label="Décor animé de la savane"></canvas>
+<canvas id="scene" aria-label="Décor animé"></canvas>
 
 <section class="card" id="start">
   <header class="brand">
@@ -28,7 +28,7 @@
     </div>
   </header>
 
-  <p class="lead">Plus la classe est calme, plus les animaux de la savane osent sortir de leur cachette et s'installer autour de toi.</p>
+  <p class="lead">Plus la classe est calme, plus les animaux osent sortir de leur cachette et s'installer autour de toi.</p>
 
   <div>
     <div class="lbl">Décor</div>
@@ -219,6 +219,7 @@
 <script src="js/core.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/sonometer.js"></script>
+<script src="js/ambience.js"></script>
 <!--
   Pour ajouter un decor : creer js/scenes/<id>/ avec ses dessins d'animaux
   puis un scene.js qui appelle SC.registerScene({...}), et inclure ses scripts ici.

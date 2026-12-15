@@ -81,9 +81,16 @@
       { y: 0.82, scale: 0.85 },
       { y: 0.93, scale: 1.12 }
     ];
-    def.shadows = def.shadows !== false;
+    def.aquatic = !!def.aquatic;
+    def.dark = !!def.dark;
+    def.night = !!def.night;
+    def.shadows = def.shadows !== undefined ? !!def.shadows : !(def.aquatic || def.dark);
     def.backdrop = def.backdrop || function () {};
     def.foreground = def.foreground || function () {};
+    def.rowCover = def.rowCover || null;
+    def.particles = def.particles || null;
+    def.perchSpots = Array.isArray(def.perchSpots) ? def.perchSpots : [];
+    def.ambience = def.ambience || def.id;
     def.animals = def.animals || [];
 
     def.animals.forEach(function (a) {
