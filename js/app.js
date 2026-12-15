@@ -54,7 +54,9 @@
     calmSeconds: 0,
     newDiscoveries: 0,
     sessionFound: new Set(),
-    uiAcc: 0
+    uiAcc: 0,
+    panX: 0,
+    pointerNx: 0
   };
 
   function selectScene(id) {
@@ -226,13 +228,23 @@
     if ($('bar') && !$('bar').hidden) placeBelowBar();
   }
 
-  function animalLayout(def) {
+  function rowOf(def) {
     var rows = state.scene.rows;
-    var row = rows[def.row] || rows[rows.length - 1];
+    return rows[def.row] || rows[rows.length - 1];
+  }
+
+  function layoutX(xFrac, row) {
+    var panK = row.panK !== undefined ? row.panK : 0.012;
+    return W * (0.05 + 0.9 * xFrac) - state.panX * W * panK;
+  }
+
+  function animalLayout(def) {
+    var row = rowOf(def);
     return {
-      x: W * (0.05 + 0.9 * def.x),
+      x: layoutX(def.x, row),
       y: H * row.y,
-      scale: baseScale * row.scale
+      scale: baseScale * row.scale,
+      row: row
     };
   }
 
@@ -244,33 +256,38 @@
     if (em <= 0.01) return;
 
     var e = easeOut(em);
-    var alpha = clamp(em * 2.2, 0, 1);
-    var walking = e > 0.02 && e < 0.99;
-    var step = walking ? Math.sin(em * 26) : 0;
-    var bounce = walking ? Math.abs(step) * d.size * 0.018 * L.scale : 0;
-    var rise = (1 - e) * d.size * 0.55 * L.scale;
-    var slide = (1 - e) * d.size * 0.5 * L.scale * d.dir;
+    var sm = em * em * (3 - 2 * em);
+    var alpha = clamp(em * 2.4, 0, 1);
+    var walking = em > 0.03 && em < 0.97;
+    var step = walking ? Math.sin(em * 24) : 0;
+    var bounce = walking ? Math.abs(step) * d.size * 0.02 * L.scale : 0;
+    var rise = (1 - em) * d.size * 0.8 * L.scale;
+    var hideX = typeof d.hideX === 'number' ? layoutX(d.hideX, L.row) : L.x - d.dir * d.size * 0.6 * L.scale;
+    var drawX = hideX + (L.x - hideX) * sm;
     var pop = 0.9 + 0.1 * e;
 
     if (state.scene.shadows) {
       ctx.save();
-      ctx.globalAlpha = alpha * 0.2 * e;
-      SC.ell(ctx, L.x, L.y + 2, d.size * 0.42 * L.scale * (0.6 + 0.4 * e), d.size * 0.09 * L.scale, '#3a2a16');
+      ctx.globalAlpha = alpha * 0.2 * em;
+      SC.ell(ctx, L.x, L.y + 2, d.size * 0.42 * L.scale * (0.55 + 0.45 * em), d.size * 0.09 * L.scale, '#3a2a16');
       ctx.restore();
     }
 
     ctx.save();
-    var halfW = d.size * 1.6 * L.scale + Math.abs(slide);
-    var top = L.y - d.size * 2.1 * L.scale;
+    var halfW = d.size * 1.7 * L.scale;
+    var left = Math.min(hideX, L.x) - halfW;
+    var right = Math.max(hideX, L.x) + halfW;
+    var top = L.y - d.size * 2.2 * L.scale;
     ctx.beginPath();
-    ctx.rect(L.x - halfW, top, halfW * 2, L.y - top + 2);
+    ctx.rect(left, top, right - left, L.y - top + 2);
     ctx.clip();
     ctx.globalAlpha = alpha;
-    ctx.translate(L.x - slide, L.y + rise - bounce);
+    ctx.translate(drawX, L.y + rise - bounce);
     ctx.scale(L.scale * pop * (d.dir < 0 ? -1 : 1), L.scale * pop);
     if (walking) ctx.rotate(step * 0.022);
     ctx.lineJoin = 'round';
-    d.draw(ctx, state.t + an.phase, clamp(state.calm, 0, 1));
+    var mood = preview ? 0.9 : clamp(0.35 + 0.65 * state.calm, 0, 1);
+    d.draw(ctx, state.t + an.phase, mood);
     ctx.restore();
 
     var bw = d.size * 0.9 * L.scale;
@@ -280,7 +297,7 @@
 
   function drawAnimals() {
     var preview = state.mode === 'idle';
-    var env = { W: W, H: H, t: state.t, baseScale: baseScale };
+    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX };
     var rows = state.scene.rows;
     var order = [];
     for (var r = 0; r < rows.length; r++) {
@@ -300,7 +317,7 @@
       ctx.clearRect(0, 0, W, H);
       return;
     }
-    var env = { W: W, H: H, t: state.t, baseScale: baseScale };
+    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX };
     state.scene.backdrop(ctx, env, state.t);
     drawAnimals();
     state.scene.foreground(ctx, env, state.t);
@@ -331,19 +348,19 @@
     var quiet = state.noise < state.limit;
     if (quiet) {
       var margin = 1 - state.noise / Math.max(1, state.limit);
-      state.calm = clamp(state.calm + dt * (0.02 + 0.032 * margin) * state.speed, 0, 1);
+      state.calm = clamp(state.calm + dt * (0.0018 + 0.003 * margin) * state.speed, 0, 1);
       state.calmSeconds += dt;
     } else {
       var excess = Math.min(2.5, (state.noise - state.limit) / 25);
-      state.calm = clamp(state.calm - dt * (0.09 + 0.17 * excess) * state.speed, 0, 1);
+      state.calm = clamp(state.calm - dt * (0.12 + 0.22 * excess) * state.speed, 0, 1);
     }
     for (var i = 0; i < state.animals.length; i++) {
       var an = state.animals[i];
       var d = an.def;
-      var stay = Math.min(0.05, d.threshold * 0.5);
+      var stay = Math.min(0.018, d.threshold * 0.4);
       var want = state.calm > (an.visible ? d.threshold - stay : d.threshold);
       an.visible = want;
-      an.emerge = clamp(an.emerge + (want ? 1 : -1) * dt * (want ? 0.5 : 1.5), 0, 1);
+      an.emerge = clamp(an.emerge + (want ? 1 : -1) * dt * (want ? 0.42 : 1.35), 0, 1);
       if (!an.notified && an.emerge >= 0.8) {
         an.notified = true;
         state.sessionFound.add(d.key);
@@ -373,6 +390,8 @@
     var dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     state.t += dt;
+    var panTarget = clamp(state.pointerNx * 0.5 + Math.sin(state.t * 0.17) * 0.35, -1, 1);
+    state.panX += (panTarget - state.panX) * Math.min(1, dt * 2.4);
     if (state.mode === 'playing') update(dt);
     render();
     requestAnimationFrame(frame);
@@ -727,6 +746,13 @@
           : "Le micro n'est pas encore activé. Tu peux jouer avec le bruit simulé.");
   }
 
+  function updatePaceNote() {
+    var el = $('paceNote');
+    if (!el) return;
+    var sec = Math.round(0.047 / ((0.0018 + 0.003) * state.speed));
+    el.textContent = "En silence, un nouvel animal sort environ toutes les " + sec + ' s de calme.';
+  }
+
   function setLimit(v) {
     v = clamp(Math.round(Number(v) || 0), 4, 96);
     state.limit = v;
@@ -848,6 +874,7 @@
       state.speed = Number(val);
       saved.settings.speed = state.speed;
       persist();
+      updatePaceNote();
     });
 
     document.querySelectorAll('#segSpeed button').forEach(function (b) {
@@ -926,8 +953,12 @@
     });
 
     window.addEventListener('pointermove', wakeUi, { passive: true });
+    window.addEventListener('pointermove', function (ev) {
+      state.pointerNx = clamp((ev.clientX / Math.max(1, window.innerWidth)) * 2 - 1, -1, 1);
+    }, { passive: true });
     window.addEventListener('pointerdown', wakeUi, { passive: true });
     window.addEventListener('keydown', wakeUi);
+    window.addEventListener('blur', function () { state.pointerNx = 0; });
 
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
@@ -947,6 +978,7 @@
     });
 
     document.body.classList.add('idle');
+    updatePaceNote();
     updateMicUI();
     updateHudCounts();
     updateMeters();

@@ -59,7 +59,7 @@
   <button type="button" class="go" id="btnGo">Commencer la partie</button>
   <button type="button" class="linkbtn" id="btnAlbum0">Voir l'album des animaux</button>
 
-  <p class="fine">Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Sans micro, un curseur de bruit simulé prend le relais.</p>
+  <p class="fine">En silence, un nouvel animal sort environ toutes les 10 s de calme. Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Sans micro, un curseur de bruit simulé prend le relais.</p>
 </section>
 
 <button type="button" id="menuBtn" hidden>Menu</button>
@@ -144,6 +144,7 @@
         <button type="button" data-val="1" aria-pressed="true">Normal</button>
         <button type="button" data-val="1.45">Rapide</button>
       </div>
+      <p class="fine" id="paceNote" style="margin-top:6px"></p>
     </div>
 
     <label class="check"><input type="checkbox" id="chkSounds" checked> Sons d'ambiance et carillons</label>
