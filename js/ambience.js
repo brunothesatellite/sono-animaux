@@ -201,6 +201,13 @@
       noise(ac, a, { kind: 'pink', filter: 'bandpass', freq: 1600, q: 1.2, gain: 0.042, lfo: { rate: 0.42, depth: 0.024 } });
       noise(ac, a, { kind: 'brown', filter: 'lowpass', freq: 240, gain: 0.075, lfo: { rate: 0.06, depth: 0.03 } });
       tone(ac, a, { type: 'sine', freq: 82, gain: 0.012, tremolo: { rate: 0.08, depth: 0.005 } });
+    },
+    imaginaire: function (ac, a) {
+      noise(ac, a, { kind: 'pink', filter: 'highpass', freq: 1400, gain: 0.024, lfo: { rate: 0.11, depth: 0.012 } });
+      tone(ac, a, { type: 'sine', freq: 523.25, gain: 0.006, tremolo: { rate: 0.31, depth: 0.004 } });
+      tone(ac, a, { type: 'sine', freq: 659.25, gain: 0.005, tremolo: { rate: 0.27, depth: 0.0035 } });
+      tone(ac, a, { type: 'sine', freq: 783.99, gain: 0.004, tremolo: { rate: 0.23, depth: 0.003 } });
+      tone(ac, a, { type: 'triangle', freq: 130.81, gain: 0.009, tremolo: { rate: 0.09, depth: 0.004 } });
     }
   };
   builders.profondeurs = builders.abysses;
