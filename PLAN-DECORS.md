@@ -73,7 +73,7 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
   - `where` et `fact` : textes de la fiche enrichie (« Où le voir » + petit fait), affichés dans la fiche au clic et dans l'album.
 - **Helpers de dessin (`SC.draw`)** : `waterRays(ctx, env, t, opts)`, `caustics`, `bubbles`, `kelp(ctx, x, baseY, h, t, phase, color)`, `aurora(ctx, env, t, opts)`, `glow(ctx, x, y, r, color, alpha)`, `particles(ctx, env, t, configs)`.
 - **Particules** (`scene.particles` ou `SC.draw.particles`) : `{ type, count, seed, color, color2, size, speed, opacity, when: 'night' | 'day' }` avec `fireflies`, `snow`, `sand`, `plankton`, `embers`, `petals`, `leaves`, `motes`.
-- **Ambiance sonore procédurale** (`js/ambience.js`) : presets `savane`, `ferme`, `foret`, `lac`, `desert`, `jungle`, `banquise`, `ocean`, `abysses` (alias `profondeurs`), à base de bruit filtré et d'oscillateurs Web Audio, sans fichier audio.
+- **Ambiance sonore procédurale** (`js/ambience.js`) : presets `savane`, `ferme`, `foret`, `lac`, `desert`, `jungle`, `banquise`, `ocean`, `abysses` (alias `profondeurs`), `noel`, à base de bruit filtré et d'oscillateurs Web Audio, sans fichier audio.
 
 ---
 
@@ -457,7 +457,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 - Occultants par rangée : congères, petits sapins enneigés, paquets cadeaux, traîneau, bonhomme de neige, barrières en bois, sacs de jouets, poteaux de guirlandes, bancs de neige, buissons givrés.
 - Premier plan : branches de sapin givrées dans les coins, paquets cadeaux, lanterne chaude, flocons et paillettes de neige, petite neige portée par le vent.
 - Interactif : traîneau (Père Noël, lutins, rennes), cheminée, grand sapin, atelier de jouets.
-- Moteur / rendu : `particles: [snow, motes dorés, fireflies]`, `night = true`, halos chauds (`glow`) sur les fenêtres, lanternes et le traîneau ; preset d'ambiance `noel` (vent froid doux + clochettes légères) à ajouter dans `ambience.js`.
+- Moteur / rendu : `particles: [snow, motes dorés, fireflies]`, `night = true`, halos chauds (`glow`) sur les fenêtres, lanternes et le traîneau ; preset d'ambiance `noel` (vent froid doux + clochettes légères) présent dans `ambience.js`.
 
 **Visiteurs**
 
@@ -549,7 +549,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 7 | Océan (25) | `aquatic`, récifs, bulles | 2 | à faire |
 | 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 | à faire |
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
-| 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | à faire |
+| 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
 | 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | à faire |
 
 Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
