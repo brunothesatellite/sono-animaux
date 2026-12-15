@@ -934,7 +934,7 @@
   SC.registerScene({
     id: 'jungle',
     name: 'Jungle',
-    tagline: "Grands arbres, lianes, larges feuilles et rivière : les animaux de la forêt tropicale sortent de derrière le décor quand la classe se calme.",
+    tagline: "Grands arbres, lianes, larges feuilles et rivière : les animaux de la forêt tropicale sortent de derrière le décor quand le calme s'installe.",
     rows: [
       { y: 0.70, scale: 0.50, panK: 0.009 },
       { y: 0.765, scale: 0.66, panK: 0.015 },

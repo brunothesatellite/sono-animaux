@@ -741,7 +741,7 @@
   SC.registerScene({
     id: 'abysses',
     name: 'Grandes profondeurs',
-    tagline: "Eau noire, cheminées hydrothermales, épave et créatures lumineuses : les habitants des abysses sortent quand la classe se calme.",
+    tagline: "Eau noire, cheminées hydrothermales, épave et créatures lumineuses : les habitants des abysses sortent quand le calme s'installe.",
     dark: true,
     shadows: false,
     rows: [

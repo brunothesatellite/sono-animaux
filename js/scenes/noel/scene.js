@@ -914,7 +914,7 @@
   SC.registerScene({
     id: 'noel',
     name: 'Noël',
-    tagline: "Village sous la neige, grand sapin décoré, maison en pain d'épices et traîneau : les visiteurs de Noël sortent quand la classe se calme.",
+    tagline: "Village sous la neige, grand sapin décoré, maison en pain d'épices et traîneau : les visiteurs de Noël sortent quand le calme s'installe.",
     night: true,
     rows: [
       { y: 0.70, scale: 0.50, panK: 0.009 },

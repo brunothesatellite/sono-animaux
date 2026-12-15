@@ -644,7 +644,7 @@
   SC.registerScene({
     id: 'ocean',
     name: 'Océan',
-    tagline: "Récif corallien, sable clair, kelp ondulant et poissons colorés : les habitants du lagon sortent quand la classe se calme.",
+    tagline: "Récif corallien, sable clair, kelp ondulant et poissons colorés : les habitants du lagon sortent quand le calme s'installe.",
     aquatic: true,
     noFlowers: true,
     rows: [

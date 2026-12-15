@@ -494,7 +494,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
 ### 4.10 Halloween — `halloween` (21 créatures gentilles — proposition)
 
-**Proposition originale** (absent du site de référence) : un décor d'Halloween **festif et malicieux, jamais effrayant** pour les 2–10 ans. Les animaux sont remplacés par des créatures et des monstres **souriants et timides** : pas de sang, pas de crocs réalistes, pas de cris, pas de sauts surprise ; des formes rondes, des couleurs chaudes (orange, violet, citrouille, menthe) et des expressions joyeuses. Les créatures sortent de leur cachette comme les animaux quand la classe est calme.
+**Proposition originale** (absent du site de référence) : un décor d'Halloween **festif et malicieux, jamais effrayant** pour les 2–10 ans. Les animaux sont remplacés par des créatures et des monstres **souriants et timides** : pas de sang, pas de crocs réalistes, pas de cris, pas de sauts surprise ; des formes rondes, des couleurs chaudes (orange, violet, citrouille, menthe) et des expressions joyeuses. Les créatures sortent de leur cachette comme les animaux quand l'ambiance est calme.
 
 **Ambiance** : crépuscule d'automne violet et indigo, lune ronde orangée, fenêtres chaleureuses du manoir, citrouilles souriantes, lanternes suspendues, feuilles mortes qui volent, brume douce et feu follet.
 

@@ -906,7 +906,7 @@
   SC.registerScene({
     id: 'lac',
     name: 'Lac',
-    tagline: "Roseaux, nénuphars, saules et cabane du castor : les animaux du bord de l'eau sortent quand la classe se calme.",
+    tagline: "Roseaux, nénuphars, saules et cabane du castor : les animaux du bord de l'eau sortent quand le calme s'installe.",
     rows: [
       { y: 0.70, scale: 0.50, panK: 0.009 },
       { y: 0.765, scale: 0.66, panK: 0.015 },

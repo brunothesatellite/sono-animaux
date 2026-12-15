@@ -702,7 +702,7 @@
   SC.registerScene({
     id: 'ferme',
     name: 'Ferme',
-    tagline: "Grange, bottes de foin, clôtures et mare : les animaux de la ferme sortent de derrière le décor quand la classe se calme.",
+    tagline: "Grange, bottes de foin, clôtures et mare : les animaux de la ferme sortent de derrière le décor quand le calme s'installe.",
     rows: [
       { y: 0.695, scale: 0.50, panK: 0.009 },
       { y: 0.755, scale: 0.66, panK: 0.015 },
