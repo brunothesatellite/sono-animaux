@@ -20,7 +20,6 @@
     { id: 'ocean', name: 'Océan' },
     { id: 'banquise', name: 'Banquise' },
     { id: 'desert', name: 'Désert' },
-    { id: 'lac', name: 'Lac' },
     { id: 'profondeurs', name: 'Grandes profondeurs' }
   ];
 
