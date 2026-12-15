@@ -435,6 +435,133 @@
     }
   }
 
+  function shadeColor(color, amt) {
+    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) return '#4a3a28';
+    var n = parseInt(color.slice(1), 16);
+    var r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) + 255 * amt)));
+    var g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) + 255 * amt)));
+    var b = Math.max(0, Math.min(255, Math.round((n & 255) + 255 * amt)));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+  }
+
+  // Mesure la boîte englobante du dessin d'un oiseau pour placer les ailes à l'épaule.
+  function measureWingAnchor(d) {
+    if (d._wingAnchor) return d._wingAnchor;
+    var res = { x: 0, y: -34, w: 44, h: 60 };
+    try {
+      var cv = document.createElement('canvas');
+      cv.width = 1024;
+      cv.height = 1024;
+      var c = cv.getContext('2d', { willReadFrequently: true });
+      c.save();
+      c.translate(512, 800);
+      c.lineJoin = 'round';
+      d.draw(c, 0.8, 1, true);
+      c.restore();
+      var data = c.getImageData(0, 0, 1024, 1024).data;
+      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, count = 0;
+      for (var y = 0; y < 1024; y += 2) {
+        var row = y * 1024 * 4;
+        for (var x = 0; x < 1024; x += 2) {
+          if (data[row + x * 4 + 3] > 24) {
+            count++;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (count > 20) {
+        var left = minX - 512;
+        var right = maxX - 512;
+        var top = minY - 800;
+        var bottom = maxY - 800;
+        var bw = Math.max(8, right - left);
+        var bh = Math.max(8, bottom - top);
+        res = { x: left + bw * 0.5, y: top + bh * 0.33, w: bw, h: bh };
+      }
+    } catch (e) {}
+    d._wingAnchor = res;
+    return res;
+  }
+
+  // Ailes d'oiseau génériques : deux ailes emplumées attachées au dos, avec battement.
+  function birdWings(ctx, t, o) {
+    o = o || {};
+    var span = o.span || 42;
+    var rate = o.rate || 1.8;
+    var amp = o.amp !== undefined ? o.amp : 0.5;
+    var phase = o.phase || 0;
+    var ox = o.x || 0;
+    var oy = o.y !== undefined ? o.y : -4;
+    var color = o.color || '#6a5038';
+    var colorDark = o.dark || shadeColor(color, -0.2);
+    var tip = o.tip || null;
+    var glide = o.glide !== undefined ? o.glide : 0.06;
+    var flap = Math.sin(t * rate + phase);
+    var sweep = 0.12 + glide + flap * amp * 0.42;
+    var chord = span * (o.chord || 0.30);
+    var feathers = o.feathers !== false;
+    ctx.save();
+    ctx.translate(ox, oy);
+    for (var s = -1; s <= 1; s += 2) {
+      ctx.save();
+      ctx.scale(s, 1);
+      ctx.translate(3, 0);
+      ctx.rotate(-sweep);
+      var L = span * (s < 0 ? 1.04 : 1);
+      ctx.fillStyle = s < 0 ? colorDark : color;
+      ctx.beginPath();
+      ctx.moveTo(0, -chord * 0.45);
+      ctx.quadraticCurveTo(L * 0.28, -chord * 1.25, L * 0.72, -chord * 0.95);
+      ctx.quadraticCurveTo(L * 0.9, -chord * 0.82, L * 1.02, -chord * 0.32 - flap * chord * 0.12);
+      if (feathers) {
+        ctx.quadraticCurveTo(L * 0.92, chord * 0.02, L * 0.84, chord * 0.1);
+        ctx.quadraticCurveTo(L * 0.88, chord * 0.34, L * 0.7, chord * 0.36);
+        ctx.quadraticCurveTo(L * 0.72, chord * 0.58, L * 0.52, chord * 0.55);
+        ctx.quadraticCurveTo(L * 0.5, chord * 0.78, L * 0.3, chord * 0.66);
+        ctx.quadraticCurveTo(L * 0.14, chord * 0.58, 0, chord * 0.28);
+      } else {
+        ctx.quadraticCurveTo(L * 0.86, chord * 0.35, L * 0.7, chord * 0.24);
+        ctx.quadraticCurveTo(L * 0.5, chord * 0.65, L * 0.34, chord * 0.35);
+        ctx.quadraticCurveTo(L * 0.2, chord * 0.7, 0, chord * 0.28);
+      }
+      ctx.closePath();
+      ctx.fill();
+      if (tip) {
+        ctx.fillStyle = tip;
+        ctx.beginPath();
+        ctx.moveTo(L * 0.68, -chord * 0.92);
+        ctx.quadraticCurveTo(L * 0.9, -chord * 0.82, L * 1.02, -chord * 0.32 - flap * chord * 0.12);
+        ctx.quadraticCurveTo(L * 0.92, chord * 0.02, L * 0.84, chord * 0.1);
+        ctx.quadraticCurveTo(L * 0.78, chord * 0.3, L * 0.66, chord * 0.34);
+        ctx.quadraticCurveTo(L * 0.72, -chord * 0.2, L * 0.68, -chord * 0.92);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (feathers) {
+        ctx.strokeStyle = 'rgba(40,28,16,.22)';
+        ctx.lineWidth = Math.max(1, chord * 0.08);
+        for (var k = 0; k < 3; k++) {
+          var u = 0.3 + k * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(L * u, -chord * 0.2);
+          ctx.quadraticCurveTo(L * (u + 0.1), chord * 0.18, L * (u + 0.12), chord * 0.5);
+          ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.14)';
+      ctx.lineWidth = Math.max(1, chord * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(L * 0.06, -chord * 0.55);
+      ctx.quadraticCurveTo(L * 0.3, -chord * 1.12, L * 0.68, -chord * 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   var SC = global.SC = global.SC || {};
   SC.draw = SC.draw || {};
   SC.ell = ell;
@@ -450,4 +577,7 @@
   SC.draw.kelp = kelp;
   SC.draw.aurora = aurora;
   SC.draw.particles = particleField;
+  SC.draw.birdWings = birdWings;
+  SC.draw.measureWingAnchor = measureWingAnchor;
+  SC.draw.montagneWings = birdWings;
 })(window);

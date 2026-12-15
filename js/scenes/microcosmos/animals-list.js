@@ -72,8 +72,7 @@
       desc: "Sa jolie coque rouge à points noirs se soulève quand elle ouvre ses petites ailes pour aller sur une feuille.",
       where: "sur les feuilles et les galets, au ras du sol", fact: "Quand elle a peur, elle fait le mort et laisse couler une goutte jaune qui a mauvais goût.",
       x: 0.0667, hideX: 0.12, row: 3, dir: 1,
-      motion: 'fly', perchSpot: 2, flyScale: 1.45,
-      wing: { x: 0, y: -16, span: 22, color: '#d9483a' }
+      motion: 'fly', perchSpot: 2, flyScale: 1.45
     },
     {
       id: 'fourmi', name: 'Fourmi', rarity: 'common', size: 58, draw: D.fourmi,

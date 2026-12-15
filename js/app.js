@@ -711,6 +711,27 @@
     ctx.restore();
   }
 
+  function drawAutoBirdWings(ctx, d, t) {
+    var w = d.wing;
+    if (!w) return;
+    var anchor = SC.draw.measureWingAnchor(d);
+    var style = d.flyStyle || 'wave';
+    var rate = style === 'flutter' ? 12 : (style === 'soar' ? 1.55 : 6.2);
+    var amp = style === 'flutter' ? 0.95 : (style === 'soar' ? 0.5 : 0.72);
+    SC.draw.birdWings(ctx, t, {
+      x: anchor.x,
+      y: anchor.y,
+      span: w.span || 36,
+      rate: rate,
+      amp: amp,
+      phase: ((d.id || '').length % 7) * 0.37,
+      color: w.color || '#8a6a42',
+      dark: w.dark || null,
+      tip: w.tip || null,
+      feathers: d.id !== 'bat'
+    });
+  }
+
   function animalGlow(d, cx, cy, scale, alpha, t, phase) {
     if (!d.glow) return;
     var g = typeof d.glow === 'string' ? { color: d.glow } : d.glow;
@@ -786,8 +807,7 @@
         if (perched) {
           drawFoldedWing(d);
         } else {
-          var perchFlap = d.flyStyle === 'flutter' ? 15 : (d.flyStyle === 'soar' ? 4 : 9);
-          drawWings(d, t * perchFlap);
+          drawAutoBirdWings(ctx, d, t);
         }
         d.draw(ctx, t, mood, !perched);
         ctx.restore();
@@ -817,7 +837,7 @@
       ctx.rotate(bank);
       ctx.scale(scale * (d.dir < 0 ? -1 : 1), scale);
       ctx.lineJoin = 'round';
-      drawWings(d, t * flapRate * flapAmp);
+      drawAutoBirdWings(ctx, d, t);
       d.draw(ctx, t, mood, true);
       ctx.restore();
 

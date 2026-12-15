@@ -437,9 +437,21 @@
     ctx.scale(scale * face, scale);
     if (def.wing) {
       if (motion === 'fly') {
-        var flapRate = def.flyStyle === 'flutter' ? 16 : (def.flyStyle === 'soar' ? 2.8 : 7.5);
-        var flapAmp = def.flyStyle === 'soar' ? 0.55 : 1;
-        drawGenericWings(ctx, def, t * flapRate * flapAmp);
+        var anchor = SC.draw.measureWingAnchor(def);
+        var style = def.flyStyle || 'wave';
+        var rate = style === 'flutter' ? 12 : (style === 'soar' ? 1.55 : 6.2);
+        var amp = style === 'flutter' ? 0.95 : (style === 'soar' ? 0.5 : 0.72);
+        SC.draw.birdWings(ctx, t, {
+          x: anchor.x,
+          y: anchor.y,
+          span: def.wing.span || 36,
+          rate: rate,
+          amp: amp,
+          phase: ((def.id || '').length % 7) * 0.37,
+          color: def.wing.color || '#8a6a42',
+          tip: def.wing.tip || null,
+          feathers: def.id !== 'bat'
+        });
       } else if (motion === 'ground') {
         var cyc = Math.sin(t * 0.55 + (num % 5));
         if (cyc > 0.84) {
