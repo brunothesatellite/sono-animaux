@@ -91,6 +91,11 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
 | 8 | Grandes profondeurs | `abysses` | 21 | Nuit totale, bioluminescence, cheminées, épave |
 | 9 | Noël | `noel` | 21 | Village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige ; `night`, neige, lumières chaudes |
 | 10 | Halloween | `halloween` | 21 | Monstres et décor d'Halloween **gentils et rigolos** (pas effrayants) : citrouilles souriantes, manoir facétieux, arbres tordus, toiles d'araignées, lanternes ; `night`, lumières orange/violettes |
+| 11 | Microcosmos | `microcosmos` | 15 | Jardin vu à hauteur d'insecte : herbes géantes, fleurs, rosée, pollen, bokeh ; `fly`/`climb` |
+| 12 | Maison | `maison` | 15 | Maison de campagne et jardin enchanté au crépuscule fixe : fenêtres chaudes, pommier, cheminée ; halos/braises, `fly`/`float`/`burrow` |
+| 13 | Montagne | `montagne` | 18 | Alpage et falaises : sommets enneigés, torrent, edelweiss ; `climb`/`fly`/`burrow` |
+| 14 | Imaginaire | `imaginaire` | 16 | Îles flottantes et forêt de cristal : licorne, baleine des cieux, halos ; `fly`/`float` |
+| 15 | Préhistoire | `prehistoire` | 24 | Vallée volcanique : dinosaures, ptérosaures, reptiles marins, fougères géantes ; `fly`/`swim` |
 
 Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
@@ -535,6 +540,204 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
 ---
 
+### 4.11 Maison — `maison` (15 espèces, proposition originale)
+
+**Ambiance** : maison de campagne et jardin enchanté au crépuscule (ambiance fixe, sans bascule jour/nuit) : fenêtres chaudes, toit de tuiles, cheminée avec volutes, vieux pommier, mur de pierre, buissons, haie, lanterne, gouttes de rosée et lucioles.
+
+**Plans** : jardin/clôture et maison en arrière-plan ; 4 rangées classiques avec occultants ; zone de vol autour de la cheminée et du pommier.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : maison à colombages, toit, cheminée, grange, pommier, collines, ciel rose/bleu nuit étoilé, nuages, brume basse.
+- Occultants par rangée : haie, buissons, muret de pierre, souche creuse, puits, lanterne, clôture, bottes de foin, champignons, grandes herbes.
+- Premier plan : herbes hautes sombres, feuilles mortes, lucioles, braises de cheminée, plumes.
+- Interactif : cheminée et pommier comme perchoirs (`perchSpots`), buisson et souche comme cachettes.
+
+**Animaux**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| loir | Loir | commun | 2 | tronc creux / souche, petits bonds |
+| furet | Furet | commun | 3 | terrier ou tas de bois, `burrow` |
+| herisson | Hérisson | commun | 3 | buisson, marche |
+| crapaud | Crapaud | commun | 3 | pierre / bord de mare |
+| grillon | Grillon | commun | 2 | hautes herbes, petits sauts |
+| papillonnuit | Papillon de nuit | commun | 1 | vol autour de la lanterne, `fly` |
+| chauvesouris | Chauve-souris | commun | 0 | vol depuis le grenier/toit, `fly` |
+| chatnoir | Chat noir | commun | 2 | muret, se promène |
+| corbeau | Corbeau | rare | 1 | perchoir pommier/cheminée, `fly` |
+| salamandre | Salamandre de feu | rare | 3 | souche, `glow` braise |
+| feufollet | Feu follet | rare | 1 | flottement, `float`, `glow` |
+| petitfantome | Petit fantôme | rare | 1 | flotte devant la maison, `float`, `glow` doux |
+| dragoncheminee | Dragon des cheminées | rare | 1 | vol depuis la cheminée, `fly`, braises |
+| lapinmagicien | Lapin magicien | épique | 2 | boîte à chapeau sur la terrasse, étincelles |
+| phenix | Phénix | épique | 0 | vol haut, `fly`/`soar`, traînée lumineuse |
+
+**Notes** : réutiliser si pertinent les dessins existants (chat, hérisson, corbeaux/oiseaux) ou créer des variantes originales ; particules `fireflies` + `embers` ; halos `glow` pour fantôme, feu follet, salamandre, phénix ; aucun contenu graphique repris de la référence.
+
+---
+
+### 4.12 Préhistoire — `prehistoire` (24 espèces, proposition originale)
+
+**Ambiance** : vallée préhistorique au lever du jour : volcan lointain fumant, fougères géantes, prêles, cycas, rochers gravés d'ammonites, mare chaude, ciel ocre et rosé, braises et cendres portées par le vent.
+
+**Plans** : plaine et mare ; 4 rangées classiques + zone de vol pour ptérosaures ; zone d'eau pour reptiles marins.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : volcan avec panache, montagnes, fougères arborescentes, ptérosaures lointains, soleil rougeoyant, étoiles en nuit.
+- Occultants par rangée : rochers à spirale (ammonite/pétroglyphe), troncs fossiles, fougères géantes, cycas, souches, blocs basaltiques, nids/œufs, hautes prêles, buissons primitifs.
+- Premier plan : grandes fougères sombres, braises/étincelles volcaniques, spores, feuilles.
+- Eau : mare chaude ou lagon pour plésiosaure, ichtyosaure, spinosaure, mégalodon, archélon.
+
+**Animaux**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| compsognathus | Compsognathus | commun | 3 | fourrés, course |
+| velociraptor | Vélociraptor | commun | 3 | rochers/herbes, course |
+| microraptor | Microraptor | commun | 1 | vol plané/perchoir, `fly` |
+| protoceratops | Protocératops | commun | 3 | fougères, terrier |
+| dryosaurus | Dryosaure | commun | 2 | clairière, course |
+| gallimimus | Gallimimus | commun | 2 | plaine, course |
+| pteranodon | Ptéranodon | commun | 1 | vol, perchoir rocher, `fly` |
+| dimorphodon | Dimorphodon | commun | 1 | vol bas, `fly` |
+| rhamphorhynchus | Rhamphorhynchus | commun | 1 | vol au-dessus de l'eau, `fly` |
+| meganeura | Meganeura | commun | 2 | libellule géante, `fly` |
+| ichthyosaur | Ichtyosaure | commun | eau | nage, `swim` |
+| archelon | Archélon | commun | eau | tortue marine géante, `swim` |
+| archaeopteryx | Archéoptéryx | commun | 1 | vol court, `fly` |
+| triceratops | Tricératops | rare | 2 | clairière, marche lourde |
+| stegosaurus | Stégosaure | rare | 2 | fougères, marche |
+| parasaurolophus | Parasaurolophus | rare | 2 | mare, marche |
+| ankylosaurus | Ankylosaure | rare | 3 | rochers, marche |
+| plesiosaurus | Plésiosaure | rare | eau | nage, cou hors de l'eau |
+| quetzalcoatlus | Quetzalcoatlus | rare | 0 | grand vol plané, `fly` |
+| mammouth | Mammouth laineux | rare | 2 | steppe/rochers, marche |
+| trex | T-Rex | épique | 3 | grande fougère/rocher, rugit |
+| brachiosaurus | Brachiosaure | épique | 1 | grands arbres, broute en hauteur |
+| spinosaurus | Spinosaure | épique | eau | pêche dans la mare, `swim` |
+| megalodon | Mégalodon | épique | eau | aileron et passage dans le lagon |
+
+**Notes** : `fly` pour ptérosaures, microraptor, archéoptéryx, meganeura ; `swim` pour ichtyosaure, archélon, plésiosaure, spinosaure, mégalodon ; dinosaures terrestres en `ground`. Le `bébé T-Rex` et `l'œuf de dinosaure` peuvent être des éléments d'accompagnement animés (non comptés dans le cast). Dessin le plus lourd du plan : prévoir 2–3 sessions.
+
+---
+
+### 4.13 Montagne — `montagne` (18 espèces, proposition originale)
+
+**Ambiance** : alpage d'altitude au petit matin : pics enneigés, falaises de granite, sapins et mélèzes, prairie alpine fleurie, torrent, névés ; lumière dorée, nuages accrochés aux sommets, flocons en altitude.
+
+**Plans** : prairie alpine, éboulis et falaises ; torrent ; 4 rangées classiques + zone de vol pour rapaces.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : pics enneigés, falaises de granite, sapins/mélèzes, nuages, aigles lointains, neige en altitude.
+- Occultants par rangée : gros rochers, éboulis, blocs erratiques, troncs, mélèzes, souches, buissons de rhododendrons, murets de pierre, congères, touffes d'herbe alpine, fleurs de montagne.
+- Premier plan : rochers sombres, herbes alpines, flocons, éclaboussures du torrent.
+- Eau : torrent pour la bergeronnette et les animaux d'eau (facultatif).
+
+**Animaux**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| marmotte | Marmotte | commun | 3 | terrier, `burrow`, sentinelle |
+| chamois | Chamois | commun | 2 | rocher, `climb`/marche |
+| pika | Pika | commun | 3 | terrier dans l'éboulis, `burrow` |
+| lagopede | Lagopède alpin | commun | 1 | sol et vol court, `fly` |
+| choucas | Choucas des tours | commun | 1 | vol/perchoir rocher, `fly` |
+| crave | Crave à bec rouge | commun | 1 | vol/perchoir, `fly` |
+| hermine | Hermine | commun | 3 | rochers, course |
+| lievre | Lièvre variable | commun | 3 | prairie, bonds |
+| bergeronnette | Bergeronnette des ruisseaux | commun | 3 | bord du torrent, petits vols |
+| bouquetin | Bouquetin | rare | 1 | falaises, `climb` |
+| tetras | Tétras lyre | rare | 2 | clairière, parade |
+| lynx | Lynx boréal | rare | 2 | rochers, discret, `climb` |
+| vautour | Vautour fauve | rare | 0 | vol plané, `fly`/`soar` |
+| gypaete | Gypaète barbu | rare | 0 | vol plané, `fly`/`soar` |
+| mouflon | Mouflon | rare | 2 | éboulis, marche |
+| aigle | Aigle royal | épique | 0 | grand vol, perchoir, `fly` |
+| ours | Ours brun | épique | 3 | rochers, marche lourde |
+| loup | Loup gris | épique | 2 | crêtes, marche |
+
+**Notes** : `climb` pour bouquetin, chamois, lynx ; `fly` pour rapaces, choucas, crave, lagopède ; `burrow` pour marmotte et pika ; particules `snow` + `motes` ; ambiance sonore montagne à prévoir dans `js/ambience.js`. Réutiliser les dessins ours/loup de la Forêt avec une variante d'échelle ou de posture si besoin.
+
+---
+
+### 4.14 Imaginaire — `imaginaire` (16 espèces, proposition originale)
+
+**Ambiance** : monde onirique au-dessus des nuages : îles flottantes, forêt de cristal, arcs-en-ciel, aurores pastel, poussière d'étoiles, lacs de nuages ; palette lavande, rose et turquoise ; lumière douce et scintillante.
+
+**Plans** : îles et nuages en arrière-plan ; 4 rangées portées par des nuages/plateformes ; zone de vol libre.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : îles flottantes, cascades de nuages, constellations, aurores pastel, cristaux lointains, poussière d'étoiles.
+- Occultants par rangée : nuages sculptés, arbres à fruits lumineux, champignons géants, cristaux, rochers de nuage, buissons de fleurs féeriques, nuages bas.
+- Premier plan : nuages doux, cristaux scintillants, pétales, étoiles filantes.
+- Interactif : `perchSpots` sur les cristaux et branches de nuage.
+
+**Animaux**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| papillonlune | Papillon-lune | commun | 1 | vol, `fly` + `glow` |
+| escargotcristal | Escargot de cristal | commun | 3 | rocher de nuage, `glow` |
+| chatnuage | Chat-nuage | commun | 2 | flottement doux, `float` |
+| champignon | Petit champignon | commun | 3 | sous les feuilles, `glow` |
+| poissonbulle | Poisson-bulle | commun | 1 | flotte dans les airs, `float` |
+| herissonetoile | Hérisson-étoile | commun | 3 | buisson, `glow` |
+| lapinlune | Lapin-lune | commun | 2 | clairière de nuages |
+| luciolefee | Luciole-fée | commun | 1 | vol, `fly`, `glow` |
+| griffon | Griffon | rare | 1 | vol/perchoir, `fly` |
+| pegasus | Pégase | rare | 0 | vol, `fly` |
+| kitsune | Renard-mystère | rare | 2 | rochers, queues lumineuses, `glow` |
+| dragoncristal | Dragon de cristal | rare | 1 | vol, `fly`, `glow` |
+| dragonfloral | Dragon floral | rare | 2 | vol au-dessus des fleurs, `fly` |
+| licorne | Licorne | épique | 2 | clairière, `glow` |
+| granddragon | Grand dragon céleste | épique | 0 | grand vol, `fly` |
+| baleinecieux | Baleine des cieux | épique | 0 | flottement lent, `float`/`fly` |
+
+**Notes** : `fly` pour la majorité des créatures volantes, `float` pour chat-nuage, poisson-bulle, baleine des cieux ; halos `glow`, particules `petals`/`motes` ; prévoir un preset d'ambiance « imaginaire » ; bascule jour/nuit possible (jour pastel / nuit féerique).
+
+---
+
+### 4.15 Microcosmos — `microcosmos` (15 espèces, proposition originale)
+
+**Ambiance** : le jardin vu à hauteur d'insecte : brins d'herbe géants, fleurs, feuilles, gouttes de rosée, mousse, cailloux, fourmilière, toile d'araignée ; lumière rasante du matin, bokeh, pollen flottant.
+
+**Plans** : sol macro (terre, feuilles, mousse) et tiges/fleurs verticales ; 4 rangées classiques avec occultants végétaux ; zone de vol basse.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : flou de jardin (bokeh), grandes tiges, fleurs lointaines, lumière rasante, pollen.
+- Occultants par rangée : grandes feuilles, graminées, pâquerettes, trèfles, champignons, mousse, galets, brindilles, gouttes de rosée, graines de pissenlit.
+- Premier plan : herbes floues sombres, gouttes de rosée, pétales, pollen.
+- Interactif : tiges et fleurs comme perchoirs (`perchSpots`), galets/feuilles comme cachettes.
+
+**Animaux**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| coccinelle | Coccinelle | commun | 3 | feuille, petits vols, `fly` |
+| fourmi | Fourmi | commun | 3 | sol/tige, rampement |
+| abeille | Abeille | commun | 2 | fleurs, `fly` |
+| chenille | Chenille | commun | 3 | tige/feuille, rampement lent |
+| escargot | Escargot | commun | 3 | feuille/galet, rampement |
+| cloporte | Cloporte | commun | 3 | pierre/mousse, sol |
+| sauterelle | Sauterelle | commun | 2 | herbes, sauts |
+| luciole | Luciole | commun | 1 | vol, `fly`, `glow` |
+| mante | Mante religieuse | rare | 2 | tige, `climb` |
+| lucane | Lucane cerf-volant | rare | 2 | tronc/souche, `climb` |
+| machaon | Machaon | rare | 1 | vol, `fly` |
+| libellule | Libellule | rare | 1 | vol, `fly` |
+| bourdon | Bourdon | rare | 2 | vol, `fly` |
+| herisson | Hérisson du jardin | épique | 3 | traverse lentement le sol |
+| rougegorge | Rouge-gorge | épique | 1 | perchoir brin/feuille, `fly` |
+
+**Notes** : échelle macro (objets géants par rapport aux bêtes) ; `fly` pour coccinelle, abeille, luciole, machaon, libellule, bourdon ; `climb` pour mante et lucane ; rampement au sol pour fourmi, chenille, escargot, cloporte ; particules `motes`/pollen et rosée ; ambiance sonore jardin à prévoir. Peut réutiliser les dessins hérisson/rouge-gorge existants en variante macro.
+
+---
+
 ## 5. Ordre de livraison proposé
 
 | Étape | Contenu | Dépendances moteur | Session estimée | État |
@@ -551,6 +754,11 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
 | 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
 | 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | ✅ fait |
+| 12 | Microcosmos (15) | pollen/rosée, `fly`/`climb`, ambiance `microcosmos` | 1–2 | ✅ fait |
+| 13 | Maison (15) | crépuscule fixe, halos/braises, `fly`/`float`/`burrow`, ambiance `maison` | 1–2 | ⏳ à faire |
+| 14 | Montagne (18) | `climb`, `fly`, `burrow`, neige/torrent, ambiance `montagne` | 1–2 | ⏳ à faire |
+| 15 | Imaginaire (16) | `fly`/`float`, halos, particules, ambiance `imaginaire` | 1–2 | ⏳ à faire |
+| 16 | Préhistoire (24) | volcan, braises, `fly`/`swim`, ambiance `prehistoire` | 2–3 | ⏳ à faire |
 
 Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
 

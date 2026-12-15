@@ -182,6 +182,12 @@
       tone(ac, a, { type: 'triangle', freq: 98, gain: 0.014, tremolo: { rate: 0.08, depth: 0.007 } });
       tone(ac, a, { type: 'sine', freq: 523.25, gain: 0.005, tremolo: { rate: 1.7, depth: 0.004 } });
       tone(ac, a, { type: 'sine', freq: 659.25, gain: 0.004, tremolo: { rate: 1.3, depth: 0.003 } });
+    },
+    microcosmos: function (ac, a) {
+      noise(ac, a, { kind: 'white', filter: 'highpass', freq: 2300, gain: 0.022, lfo: { rate: 0.16, depth: 0.012 } });
+      noise(ac, a, { kind: 'pink', filter: 'lowpass', freq: 880, gain: 0.075, lfo: { rate: 0.12, depth: 0.032 } });
+      tone(ac, a, { type: 'sine', freq: 1175, gain: 0.006, vibrato: { rate: 0.5, depth: 80 }, tremolo: { rate: 2.8, depth: 0.004 } });
+      tone(ac, a, { type: 'triangle', freq: 196, gain: 0.011, tremolo: { rate: 0.15, depth: 0.005 } });
     }
   };
   builders.profondeurs = builders.abysses;
