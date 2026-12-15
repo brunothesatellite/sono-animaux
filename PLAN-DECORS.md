@@ -1,6 +1,6 @@
 # Plan de développement — les 8 décors manquants
 
-Document de travail pour ajouter à Sono-animaux les environnements **Jungle, Océan, Banquise, Désert, Lac, Grandes profondeurs, Forêt, Ferme, Noël et Halloween**.
+Document de travail pour ajouter à Sono-animaux les environnements **Lac, Désert, Jungle, Noël, Halloween** (livrés), puis **Banquise, Océan, Grandes profondeurs, Maison, Préhistoire, Montagne, Imaginaire et Microcosmos** (restants).
 
 > **Site de référence pour l'implémentation : https://shhclass.com/fr/** — il présente notamment le décor **Noël** (village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige, 21 visiteurs). Le décor **Halloween** est une proposition originale (§4.10).
 > Il sert de référence pour l'organisation des décors, les ambiances et les fonctionnalités attendues. Les listes d'espèces par décor ont été identifiées à partir de son contenu (données factuelles : noms d'animaux et d'environnements). Tous les dessins, animations, textes, descriptions et éléments de décor sont **créés de façon originale** pour Sono-animaux (canvas 2D, style plat, sans asset externe).
@@ -91,11 +91,6 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
 | 8 | Grandes profondeurs | `abysses` | 21 | Nuit totale, bioluminescence, cheminées, épave |
 | 9 | Noël | `noel` | 21 | Village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige ; `night`, neige, lumières chaudes |
 | 10 | Halloween | `halloween` | 21 | Monstres et décor d'Halloween **gentils et rigolos** (pas effrayants) : citrouilles souriantes, manoir facétieux, arbres tordus, toiles d'araignées, lanternes ; `night`, lumières orange/violettes |
-| 11 | Microcosmos | `microcosmos` | 15 | Jardin vu à hauteur d'insecte : herbes géantes, fleurs, rosée, pollen, bokeh ; `fly`/`climb` |
-| 12 | Maison | `maison` | 15 | Maison de campagne et jardin enchanté au crépuscule fixe : fenêtres chaudes, pommier, cheminée ; halos/braises, `fly`/`float`/`burrow` |
-| 13 | Montagne | `montagne` | 18 | Alpage et falaises : sommets enneigés, torrent, edelweiss ; `climb`/`fly`/`burrow` |
-| 14 | Imaginaire | `imaginaire` | 16 | Îles flottantes et forêt de cristal : licorne, baleine des cieux, halos ; `fly`/`float` |
-| 15 | Préhistoire | `prehistoire` | 24 | Vallée volcanique : dinosaures, ptérosaures, reptiles marins, fougères géantes ; `fly`/`swim` |
 
 Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
@@ -754,13 +749,8 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
 | 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
 | 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | ✅ fait |
-| 12 | Microcosmos (15) | pollen/rosée, `fly`/`climb`, ambiance `microcosmos` | 1–2 | ✅ fait |
-| 13 | Maison (15) | crépuscule fixe, halos/braises, `fly`/`float`/`burrow`, ambiance `maison` | 1–2 | ✅ fait |
-| 14 | Montagne (18) | `climb`, `fly`, `burrow`, neige/torrent, ambiance `montagne` | 1–2 | ✅ fait |
-| 15 | Imaginaire (16) | `fly`/`float`, halos, particules, ambiance `imaginaire` | 1–2 | ✅ fait |
-| 16 | Préhistoire (24) | volcan, braises, `fly`/`swim`, ambiance `prehistoire` | 2–3 | ✅ fait |
 
-Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
+Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit. Pendant l'alignement moteur (branche `brunothesatellite/analyse-moteur`), les décors restent sur `main` sans modifier le cœur `js/app.js`/`js/core.js` au-delà des ajouts de scripts et de `plannedScenes`.
 
 ---
 
