@@ -195,6 +195,12 @@
       noise(ac, a, { kind: 'white', filter: 'bandpass', freq: 2400, q: 2.5, gain: 0.014, lfo: { rate: 0.19, depth: 0.01 } });
       tone(ac, a, { type: 'sine', freq: 261.63, gain: 0.005, tremolo: { rate: 0.21, depth: 0.004 } });
       tone(ac, a, { type: 'sine', freq: 329.63, gain: 0.004, tremolo: { rate: 0.17, depth: 0.003 } });
+    },
+    montagne: function (ac, a) {
+      noise(ac, a, { kind: 'white', filter: 'highpass', freq: 2600, gain: 0.024, lfo: { rate: 0.09, depth: 0.012 } });
+      noise(ac, a, { kind: 'pink', filter: 'bandpass', freq: 1600, q: 1.2, gain: 0.042, lfo: { rate: 0.42, depth: 0.024 } });
+      noise(ac, a, { kind: 'brown', filter: 'lowpass', freq: 240, gain: 0.075, lfo: { rate: 0.06, depth: 0.03 } });
+      tone(ac, a, { type: 'sine', freq: 82, gain: 0.012, tremolo: { rate: 0.08, depth: 0.005 } });
     }
   };
   builders.profondeurs = builders.abysses;
