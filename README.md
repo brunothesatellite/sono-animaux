@@ -134,6 +134,14 @@ Le sonomètre ne transmet que la **valeur de niveau sonore** (en dB) lue par l'a
 
 ---
 
+## Tester en ligne
+
+L'application est publiée sur GitHub Pages : **https://brunothesatellite.github.io/sono-animaux/**
+
+Ouvrir ce lien dans **Chrome ou Edge** sur ordinateur pour profiter aussi du sonomètre USB.
+
+---
+
 ## Lancer le projet en local
 
 Le projet est écrit en **HTML, CSS et JavaScript natifs**, sans dépendance ni étape de build.
