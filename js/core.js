@@ -15,9 +15,7 @@
     epic: 'Épique'
   };
 
-  SC.plannedScenes = [
-    { id: 'profondeurs', name: 'Grandes profondeurs' }
-  ];
+  SC.plannedScenes = [];
 
   SC.clamp = function (v, a, b) {
     return Math.max(a, Math.min(b, v));

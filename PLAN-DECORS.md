@@ -547,7 +547,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 5 | Jungle (24) | `climb`, `perch`, `swim` | 2 | ✅ fait |
 | 6 | Banquise (21) | aurores, neige, `swim` | 2 | ✅ fait |
 | 7 | Océan (25) | `aquatic`, récifs, bulles | 2 | ✅ fait |
-| 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 | à faire |
+| 8 | Grandes profondeurs (`abysses`, 21) | `dark`, `glow` | 2 | ✅ fait |
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
 | 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
 | 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | ✅ fait |
