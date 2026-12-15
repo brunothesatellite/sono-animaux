@@ -365,8 +365,9 @@
       state.calm = clamp(state.calm + dt * (0.0018 + 0.003 * margin) * paceK * state.speed, 0, 1);
       state.calmSeconds += dt;
     } else {
-      var excess = Math.min(2.5, (state.noise - state.limit) / 25);
-      state.calm = clamp(state.calm - dt * (0.12 + 0.22 * excess) * state.speed, 0, 1);
+      var pressure = Math.min(1, (state.noise - state.limit) / 30);
+      var perAnimal = 0.65 - 0.3 * pressure;
+      state.calm = clamp(state.calm - dt * state.paceStep / perAnimal, 0, 1);
     }
     for (var i = 0; i < state.animals.length; i++) {
       var an = state.animals[i];
@@ -433,6 +434,19 @@
     state.elapsed = 0;
     state.sessionFound = new Set();
     state.uiAcc = 0;
+
+    // Ordre d'apparition aleatoire a chaque partie
+    var order = state.animals.map(function (_, i) { return i; });
+    for (var k = order.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var tmp = order[k];
+      order[k] = order[j];
+      order[j] = tmp;
+    }
+    for (var pos = 0; pos < order.length; pos++) {
+      state.animals[order[pos]].threshold = 0.012 + pos * state.paceStep;
+    }
+
     state.animals.forEach(function (an) {
       an.emerge = 0;
       an.visible = false;

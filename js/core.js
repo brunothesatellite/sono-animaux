@@ -56,7 +56,9 @@
    *   foreground: function (ctx, env, t) {},    // premier plan, dessine apres les animaux (optionnel)
    *   rowCover: function (ctx, env, t, rowIndex, row) {}, // herbes/buissons devant chaque rangee,
    *                                            // dessines apres ses animaux pour les cacher (optionnel)
-   *   // Le moteur fait sortir chaque animal de derriere le sol de sa rangee (clip + glissement + rebond).
+   *   // Le moteur fait sortir chaque animal de derriere le decor (clip + cachette hideX + rebond).
+   *   // Les seuils sont calcules automatiquement et l'ordre de sortie est melange a chaque partie ;
+   *   // en cas de bruit, le calme baisse progressivement et les animaux se cachent un par un.
    *   animals: [{
    *     id: 'jaguar', name: 'Jaguar', rarity: 'rare',
    *     size: 120,                // hauteur approximative en unites de dessin
