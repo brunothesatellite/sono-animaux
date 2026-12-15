@@ -56,7 +56,8 @@
     sessionFound: new Set(),
     uiAcc: 0,
     panX: 0,
-    pointerNx: 0
+    pointerNx: 0,
+    paceStep: 0.047
   };
 
   function selectScene(id) {
@@ -70,8 +71,20 @@
 
   function buildRuntimeAnimals() {
     var list = state.scene ? state.scene.animals : [];
+    var n = list.length;
+    var step = n > 1 ? (0.9 - 0.012) / (n - 1) : 0.9;
+    state.paceStep = step;
     state.animals = list.map(function (def, i) {
-      return { def: def, emerge: 0, visible: false, notified: false, box: null, phase: i * 1.73 };
+      return {
+        def: def,
+        idx: i,
+        threshold: 0.012 + i * step,
+        emerge: 0,
+        visible: false,
+        notified: false,
+        box: null,
+        phase: i * 1.73
+      };
     });
     state.calm = 0;
     state.noise = 0;
@@ -252,7 +265,7 @@
     var d = an.def;
     var L = animalLayout(d);
     an.box = null;
-    var em = preview ? (d.threshold <= 0.25 ? 1 : 0) : an.emerge;
+    var em = preview ? (an.idx < 3 ? 1 : 0) : an.emerge;
     if (em <= 0.01) return;
 
     var e = easeOut(em);
@@ -348,7 +361,8 @@
     var quiet = state.noise < state.limit;
     if (quiet) {
       var margin = 1 - state.noise / Math.max(1, state.limit);
-      state.calm = clamp(state.calm + dt * (0.0018 + 0.003 * margin) * state.speed, 0, 1);
+      var paceK = state.paceStep / 0.0445;
+      state.calm = clamp(state.calm + dt * (0.0018 + 0.003 * margin) * paceK * state.speed, 0, 1);
       state.calmSeconds += dt;
     } else {
       var excess = Math.min(2.5, (state.noise - state.limit) / 25);
@@ -357,8 +371,9 @@
     for (var i = 0; i < state.animals.length; i++) {
       var an = state.animals[i];
       var d = an.def;
-      var stay = Math.min(0.018, d.threshold * 0.4);
-      var want = state.calm > (an.visible ? d.threshold - stay : d.threshold);
+      var th = an.threshold;
+      var stay = Math.min(0.018, th * 0.4);
+      var want = state.calm > (an.visible ? th - stay : th);
       an.visible = want;
       an.emerge = clamp(an.emerge + (want ? 1 : -1) * dt * (want ? 0.42 : 1.35), 0, 1);
       if (!an.notified && an.emerge >= 0.8) {
@@ -749,7 +764,7 @@
   function updatePaceNote() {
     var el = $('paceNote');
     if (!el) return;
-    var sec = Math.round(0.047 / ((0.0018 + 0.003) * state.speed));
+    var sec = Math.round(0.0445 / ((0.0018 + 0.003) * state.speed));
     el.textContent = "En silence, un nouvel animal sort environ toutes les " + sec + ' s de calme.';
   }
 

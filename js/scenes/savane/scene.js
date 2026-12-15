@@ -1,6 +1,6 @@
 (function (SC) {
   'use strict';
-  var ell = SC.ell;
+  var ell = SC.ell, rr = SC.rr;
 
   var clouds = (function () {
     var r = SC.rng(7);
@@ -42,7 +42,7 @@
     { x: 0.96, y: 0.705, s: 0.75 }
   ];
 
-  var pond = { x: 0.64, y: 0.835, rx: 0.11, ry: 0.025 };
+  var pond = { x: 0.63, y: 0.866, rx: 0.115, ry: 0.026 };
 
   var skyBirds = (function () {
     var r = SC.rng(33);
@@ -366,10 +366,41 @@
     ctx.restore();
   }
 
+  function drawHollowLog(ctx, x, y, w, t, seed) {
+    ctx.save();
+    ctx.translate(x, y);
+    ell(ctx, 0, 0, w * 0.5, w * 0.055, 'rgba(70,50,25,.2)');
+    rr(ctx, -w * 0.5, -w * 0.3, w * 0.92, w * 0.3, w * 0.14, '#7b5a3a');
+    ctx.strokeStyle = 'rgba(60,40,22,.35)';
+    ctx.lineWidth = Math.max(1.5, w * 0.012);
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 4; i++) {
+      var ly = -w * (0.24 - i * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.4, ly);
+      ctx.quadraticCurveTo(-w * 0.05, ly + w * 0.02, w * 0.3, ly);
+      ctx.stroke();
+    }
+    ell(ctx, w * 0.42, -w * 0.15, w * 0.1, w * 0.155, '#5b4028');
+    ell(ctx, w * 0.42, -w * 0.15, w * 0.07, w * 0.12, '#2f2116');
+    ell(ctx, -w * 0.12, -w * 0.31, w * 0.24, w * 0.05, 'rgba(104,130,58,.8)');
+    ell(ctx, -w * 0.38, -w * 0.28, w * 0.1, w * 0.045, 'rgba(104,130,58,.65)');
+    var sway = Math.sin(t * 1.4 + (seed || 0)) * 2;
+    ctx.strokeStyle = 'rgba(120,126,56,.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.16, -w * 0.28);
+    ctx.quadraticCurveTo(w * 0.17 + sway, -w * 0.38, w * 0.19 + sway, -w * 0.45);
+    ctx.stroke();
+    ell(ctx, -w * 0.16, -w * 0.34, w * 0.03, w * 0.02, '#e8c36a');
+    ell(ctx, w * 0.02, -w * 0.35, w * 0.026, w * 0.018, '#e8d8b8');
+    ctx.restore();
+  }
+
   function drawWater(ctx, env, t) {
     var W = env.W, H = env.H, bs = env.baseScale;
     var px = env.panX || 0;
-    var wx = pond.x * W - px * W * 0.02;
+    var wx = pond.x * W - px * W * 0.028;
     var wy = pond.y * H, rx = pond.rx * W, ry = pond.ry * H;
     ell(ctx, wx, wy + ry * 0.25, rx * 1.12, ry * 1.25, 'rgba(110,80,40,.22)');
     ell(ctx, wx, wy, rx, ry, '#7fb0c4');
@@ -468,62 +499,81 @@
 
   var rowDecor = [
     [
-      { kind: 'grass', x: 0.01, s: 0.8 }, { kind: 'bush', x: 0.055, s: 0.75 },
-      { kind: 'grass', x: 0.095, s: 0.8 }, { kind: 'termite', x: 0.135, s: 0.65 },
-      { kind: 'grass', x: 0.16, s: 0.85 }, { kind: 'bush', x: 0.19, s: 0.85 },
-      { kind: 'grass', x: 0.225, s: 0.8 }, { kind: 'rock', x: 0.30, s: 0.7 },
-      { kind: 'grass', x: 0.335, s: 0.85 }, { kind: 'termite', x: 0.40, s: 0.65 },
-      { kind: 'grass', x: 0.44, s: 0.8 }, { kind: 'bush', x: 0.475, s: 0.6 },
-      { kind: 'grass', x: 0.51, s: 0.85 }, { kind: 'termite', x: 0.585, s: 0.6 },
-      { kind: 'grass', x: 0.60, s: 0.8 }, { kind: 'bush', x: 0.62, s: 0.9 },
-      { kind: 'grass', x: 0.66, s: 0.8 }, { kind: 'grass', x: 0.70, s: 0.85 },
-      { kind: 'termite', x: 0.73, s: 0.9 }, { kind: 'grass', x: 0.765, s: 0.8 },
-      { kind: 'bush', x: 0.79, s: 0.7 }, { kind: 'grass', x: 0.82, s: 0.85 },
-      { kind: 'rock', x: 0.855, s: 0.6 }, { kind: 'grass', x: 0.885, s: 0.8 },
-      { kind: 'bush', x: 0.95, s: 0.9 }, { kind: 'grass', x: 0.98, s: 0.85 }
+      { kind: 'bush', x: 0.03, s: 0.7 }, { kind: 'grass', x: 0.06, s: 0.8 },
+      { kind: 'grass', x: 0.095, s: 0.85 }, { kind: 'bush', x: 0.125, s: 0.7 },
+      { kind: 'grass', x: 0.16, s: 0.8 }, { kind: 'grass', x: 0.20, s: 0.85 },
+      { kind: 'rock', x: 0.265, s: 0.8 }, { kind: 'grass', x: 0.295, s: 0.8 },
+      { kind: 'grass', x: 0.33, s: 0.85 }, { kind: 'termite', x: 0.365, s: 0.6 },
+      { kind: 'bush', x: 0.40, s: 0.65 }, { kind: 'grass', x: 0.435, s: 0.8 },
+      { kind: 'grass', x: 0.47, s: 0.85 }, { kind: 'rock', x: 0.515, s: 0.55 },
+      { kind: 'grass', x: 0.545, s: 0.8 }, { kind: 'grass', x: 0.58, s: 0.85 },
+      { kind: 'termite', x: 0.66, s: 0.75 }, { kind: 'grass', x: 0.69, s: 0.8 },
+      { kind: 'grass', x: 0.72, s: 0.85 }, { kind: 'bush', x: 0.755, s: 0.7 },
+      { kind: 'termite', x: 0.81, s: 0.8 }, { kind: 'grass', x: 0.845, s: 0.8 },
+      { kind: 'grass', x: 0.875, s: 0.85 }, { kind: 'rock', x: 0.90, s: 0.6 },
+      { kind: 'bush', x: 0.94, s: 0.75 }, { kind: 'grass', x: 0.965, s: 0.8 },
+      { kind: 'grass', x: 0.99, s: 0.85 }
     ],
     [
-      { kind: 'grass', x: 0.005, s: 0.8 }, { kind: 'bush', x: 0.035, s: 0.75 },
-      { kind: 'grass', x: 0.07, s: 0.85 }, { kind: 'grass', x: 0.11, s: 0.8 },
-      { kind: 'rock', x: 0.145, s: 0.75 }, { kind: 'grass', x: 0.175, s: 0.85 },
-      { kind: 'grass', x: 0.245, s: 0.8 }, { kind: 'bush', x: 0.275, s: 0.6 },
-      { kind: 'termite', x: 0.32, s: 0.95 }, { kind: 'grass', x: 0.355, s: 0.8 },
-      { kind: 'grass', x: 0.41, s: 0.85 }, { kind: 'grass', x: 0.445, s: 0.8 },
-      { kind: 'baobab', x: 0.475, s: 1 }, { kind: 'grass', x: 0.52, s: 0.8 },
-      { kind: 'grass', x: 0.55, s: 0.85 }, { kind: 'rock', x: 0.645, s: 0.65 },
-      { kind: 'grass', x: 0.68, s: 0.8 }, { kind: 'termite', x: 0.72, s: 0.85 },
-      { kind: 'grass', x: 0.75, s: 0.85 }, { kind: 'grass', x: 0.835, s: 0.8 },
-      { kind: 'bush', x: 0.86, s: 0.85 }, { kind: 'grass', x: 0.905, s: 0.85 },
-      { kind: 'grass', x: 0.945, s: 0.8 }, { kind: 'termite', x: 0.985, s: 0.85 },
-      { kind: 'grass', x: 0.995, s: 0.8 }
+      { kind: 'bush', x: 0.01, s: 0.75 }, { kind: 'grass', x: 0.045, s: 0.8 },
+      { kind: 'grass', x: 0.08, s: 0.85 }, { kind: 'termite', x: 0.125, s: 0.75 },
+      { kind: 'grass', x: 0.16, s: 0.8 }, { kind: 'grass', x: 0.19, s: 0.85 },
+      { kind: 'bush', x: 0.25, s: 0.65 }, { kind: 'grass', x: 0.28, s: 0.8 },
+      { kind: 'grass', x: 0.315, s: 0.85 }, { kind: 'termite', x: 0.375, s: 0.8 },
+      { kind: 'grass', x: 0.405, s: 0.8 }, { kind: 'grass', x: 0.44, s: 0.85 },
+      { kind: 'rock', x: 0.475, s: 0.6 }, { kind: 'grass', x: 0.505, s: 0.8 },
+      { kind: 'grass', x: 0.54, s: 0.85 }, { kind: 'bush', x: 0.58, s: 0.55 },
+      { kind: 'termite', x: 0.625, s: 0.85 }, { kind: 'grass', x: 0.66, s: 0.8 },
+      { kind: 'grass', x: 0.69, s: 0.85 }, { kind: 'termite', x: 0.755, s: 0.85 },
+      { kind: 'grass', x: 0.79, s: 0.8 }, { kind: 'grass', x: 0.825, s: 0.85 },
+      { kind: 'bush', x: 0.885, s: 0.75 }, { kind: 'grass', x: 0.92, s: 0.8 },
+      { kind: 'grass', x: 0.96, s: 0.85 }, { kind: 'grass', x: 0.99, s: 0.8 }
     ],
     [
-      { kind: 'grass', x: 0.01, s: 0.8 }, { kind: 'grass', x: 0.04, s: 0.85 },
-      { kind: 'bush', x: 0.07, s: 0.7 }, { kind: 'grass', x: 0.105, s: 0.8 },
-      { kind: 'grass', x: 0.155, s: 0.85 }, { kind: 'grass', x: 0.195, s: 0.8 },
-      { kind: 'rock', x: 0.235, s: 0.7 }, { kind: 'grass', x: 0.27, s: 0.8 },
-      { kind: 'grass', x: 0.33, s: 0.85 }, { kind: 'rock', x: 0.385, s: 0.9 },
-      { kind: 'grass', x: 0.42, s: 0.8 }, { kind: 'grass', x: 0.465, s: 0.85 },
-      { kind: 'grass', x: 0.51, s: 0.8 }, { kind: 'reeds', x: 0.605, s: 0.9 },
-      { kind: 'grass', x: 0.64, s: 0.8 }, { kind: 'grass', x: 0.73, s: 0.85 },
-      { kind: 'grass', x: 0.765, s: 0.8 }, { kind: 'grass', x: 0.80, s: 0.85 },
-      { kind: 'grass', x: 0.86, s: 0.8 }, { kind: 'bush', x: 0.92, s: 0.8 },
-      { kind: 'grass', x: 0.95, s: 0.85 }, { kind: 'termite', x: 0.97, s: 0.65 },
+      { kind: 'bush', x: 0.02, s: 0.75 }, { kind: 'grass', x: 0.06, s: 0.8 },
+      { kind: 'grass', x: 0.095, s: 0.85 }, { kind: 'bush', x: 0.14, s: 0.7 },
+      { kind: 'grass', x: 0.18, s: 0.8 }, { kind: 'grass', x: 0.215, s: 0.85 },
+      { kind: 'rock', x: 0.265, s: 0.7 }, { kind: 'grass', x: 0.295, s: 0.8 },
+      { kind: 'grass', x: 0.325, s: 0.85 }, { kind: 'grass', x: 0.355, s: 0.8 },
+      { kind: 'bush', x: 0.39, s: 0.6 }, { kind: 'rock', x: 0.42, s: 0.8 },
+      { kind: 'grass', x: 0.455, s: 0.8 }, { kind: 'grass', x: 0.505, s: 0.85 },
+      { kind: 'grass', x: 0.54, s: 0.8 }, { kind: 'termite', x: 0.575, s: 0.7 },
+      { kind: 'grass', x: 0.60, s: 0.8 }, { kind: 'grass', x: 0.635, s: 0.85 },
+      { kind: 'termite', x: 0.71, s: 0.9 }, { kind: 'grass', x: 0.745, s: 0.8 },
+      { kind: 'grass', x: 0.78, s: 0.85 }, { kind: 'bush', x: 0.815, s: 0.6 },
+      { kind: 'bush', x: 0.86, s: 0.8 }, { kind: 'grass', x: 0.885, s: 0.8 },
+      { kind: 'baobab', x: 0.90, s: 1 }, { kind: 'grass', x: 0.96, s: 0.85 },
       { kind: 'grass', x: 0.99, s: 0.8 }
     ],
     [
-      { kind: 'grass', x: 0.01, s: 0.85 }, { kind: 'rock', x: 0.028, s: 0.85 },
-      { kind: 'grass', x: 0.085, s: 0.85 }, { kind: 'grass', x: 0.12, s: 0.8 },
-      { kind: 'grass', x: 0.155, s: 0.85 }, { kind: 'grass', x: 0.185, s: 0.8 },
-      { kind: 'grass', x: 0.255, s: 0.85 }, { kind: 'grass', x: 0.29, s: 0.8 },
-      { kind: 'rock', x: 0.325, s: 0.85 }, { kind: 'grass', x: 0.365, s: 0.85 },
-      { kind: 'grass', x: 0.445, s: 0.8 }, { kind: 'grass', x: 0.475, s: 0.85 },
-      { kind: 'grass', x: 0.51, s: 0.8 }, { kind: 'grass', x: 0.555, s: 0.85 },
-      { kind: 'grass', x: 0.585, s: 0.8 }, { kind: 'termite', x: 0.675, s: 0.8 },
-      { kind: 'grass', x: 0.71, s: 0.85 }, { kind: 'grass', x: 0.745, s: 0.8 },
-      { kind: 'grass', x: 0.79, s: 0.85 }, { kind: 'grass', x: 0.875, s: 0.8 },
-      { kind: 'bush', x: 0.925, s: 0.8 }, { kind: 'grass', x: 0.965, s: 0.85 },
-      { kind: 'grass', x: 0.99, s: 0.8 }
+      { kind: 'grass', x: 0.005, s: 0.8 }, { kind: 'bush', x: 0.03, s: 0.75 },
+      { kind: 'grass', x: 0.065, s: 0.8 }, { kind: 'grass', x: 0.10, s: 0.85 },
+      { kind: 'grass', x: 0.14, s: 0.8 }, { kind: 'grass', x: 0.17, s: 0.85 },
+      { kind: 'rock', x: 0.21, s: 0.7 }, { kind: 'grass', x: 0.245, s: 0.8 },
+      { kind: 'grass', x: 0.28, s: 0.85 }, { kind: 'bush', x: 0.32, s: 0.55 },
+      { kind: 'grass', x: 0.355, s: 0.8 }, { kind: 'rock', x: 0.38, s: 0.8 },
+      { kind: 'grass', x: 0.415, s: 0.8 }, { kind: 'grass', x: 0.45, s: 0.85 },
+      { kind: 'reeds', x: 0.505, s: 0.9 }, { kind: 'grass', x: 0.545, s: 0.8 },
+      { kind: 'grass', x: 0.585, s: 0.85 }, { kind: 'reeds', x: 0.64, s: 1 },
+      { kind: 'grass', x: 0.68, s: 0.8 }, { kind: 'grass', x: 0.725, s: 0.85 },
+      { kind: 'rock', x: 0.76, s: 0.6 }, { kind: 'grass', x: 0.80, s: 0.8 },
+      { kind: 'grass', x: 0.835, s: 0.85 }, { kind: 'termite', x: 0.90, s: 0.8 },
+      { kind: 'grass', x: 0.945, s: 0.8 }, { kind: 'grass', x: 0.985, s: 0.85 }
+    ],
+    [
+      { kind: 'grass', x: 0.005, s: 0.8 }, { kind: 'rock', x: 0.015, s: 0.8 },
+      { kind: 'grass', x: 0.06, s: 0.85 }, { kind: 'grass', x: 0.085, s: 0.8 },
+      { kind: 'bush', x: 0.115, s: 0.8 }, { kind: 'grass', x: 0.15, s: 0.85 },
+      { kind: 'grass', x: 0.19, s: 0.8 }, { kind: 'grass', x: 0.23, s: 0.85 },
+      { kind: 'grass', x: 0.30, s: 0.8 }, { kind: 'grass', x: 0.34, s: 0.85 },
+      { kind: 'rock', x: 0.37, s: 0.8 }, { kind: 'grass', x: 0.41, s: 0.8 },
+      { kind: 'grass', x: 0.445, s: 0.85 }, { kind: 'grass', x: 0.475, s: 0.8 },
+      { kind: 'log', x: 0.56, s: 0.9 }, { kind: 'grass', x: 0.60, s: 0.8 },
+      { kind: 'grass', x: 0.635, s: 0.85 }, { kind: 'grass', x: 0.70, s: 0.8 },
+      { kind: 'rock', x: 0.74, s: 0.8 }, { kind: 'grass', x: 0.79, s: 0.85 },
+      { kind: 'grass', x: 0.83, s: 0.8 }, { kind: 'bush', x: 0.895, s: 0.8 },
+      { kind: 'grass', x: 0.93, s: 0.85 }, { kind: 'grass', x: 0.96, s: 0.8 },
+      { kind: 'termite', x: 0.98, s: 0.8 }
     ]
   ];
 
@@ -534,13 +584,14 @@
     var shift = -px * W * panK;
     var baseY = row.y * H + 2;
     var list = rowDecor[rowIndex] || [];
-    var grassH = [34, 44, 58, 76][rowIndex] || 40;
-    var bushW = [70, 90, 120, 150][rowIndex] || 80;
-    var rockW = [70, 100, 130, 170][rowIndex] || 90;
-    var termH = [70, 100, 120, 150][rowIndex] || 80;
+    var grassH = [28, 38, 48, 60, 78][rowIndex] || 40;
+    var bushW = [58, 78, 96, 126, 156][rowIndex] || 80;
+    var rockW = [58, 84, 106, 138, 180][rowIndex] || 90;
+    var termH = [58, 82, 104, 126, 158][rowIndex] || 80;
+    var logW = [90, 120, 150, 180, 210][rowIndex] || 120;
     var grassCols = [
-      'rgba(140,126,64,.9)', 'rgba(128,120,58,.93)',
-      'rgba(116,112,54,.95)', 'rgba(102,102,48,.97)'
+      'rgba(140,126,64,.9)', 'rgba(130,122,60,.93)', 'rgba(120,114,56,.94)',
+      'rgba(112,108,52,.96)', 'rgba(100,100,46,.97)'
     ];
 
     for (var i = 0; i < list.length; i++) {
@@ -549,13 +600,15 @@
       if (it.kind === 'grass') {
         drawGrassClump(ctx, x, baseY, grassH * bs * it.s, i * 1.7 + rowIndex * 3, t, grassCols[rowIndex]);
       } else if (it.kind === 'reeds') {
-        drawGrassClump(ctx, x, baseY, 96 * bs * it.s, i * 1.3, t, 'rgba(96,132,62,.95)');
+        drawGrassClump(ctx, x, baseY, 100 * bs * it.s, i * 1.3, t, 'rgba(96,132,62,.95)');
       } else if (it.kind === 'bush') {
         drawBush(ctx, x, baseY, bushW * bs * it.s, t, i * 2.1);
       } else if (it.kind === 'rock') {
         drawRockPile(ctx, x, baseY, rockW * bs * it.s);
       } else if (it.kind === 'termite') {
         drawTermite(ctx, x, baseY, termH * bs * it.s);
+      } else if (it.kind === 'log') {
+        drawHollowLog(ctx, x, baseY, logW * bs * it.s, t, i * 1.9);
       } else if (it.kind === 'baobab') {
         drawBaobab(ctx, x, baseY, H * 0.36 * it.s);
       }
@@ -619,6 +672,20 @@
       var tr = acacias[j];
       drawAcacia(ctx, W * tr.x, H * 0.69, H * 0.2 * tr.s);
     }
+    var ah = H * 0.2 * 0.9;
+    var ax = W * 0.14;
+    for (var wn = 0; wn < 4; wn++) {
+      var nx = ax + (wn - 1.5) * ah * 0.12;
+      var ny = H * 0.69 - ah * (0.68 - Math.abs(wn - 1.5) * 0.03);
+      ctx.strokeStyle = '#6a4a2f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(nx, ny - ah * 0.14);
+      ctx.lineTo(nx, ny - ah * 0.05);
+      ctx.stroke();
+      ell(ctx, nx, ny, ah * 0.035, ah * 0.06, '#8c8a4a');
+      ell(ctx, nx, ny + ah * 0.012, ah * 0.016, ah * 0.018, '#4a4224');
+    }
     for (var b = 0; b < farBaobabs.length; b++) {
       drawBaobab(ctx, W * farBaobabs[b].x, H * 0.69, H * farBaobabs[b].h);
     }
@@ -643,12 +710,13 @@
   SC.registerScene({
     id: 'savane',
     name: 'Savane',
-    tagline: "Quatre plans de profondeur, baobabs, termitières, rochers et point d'eau : les animaux sortent de derrière le décor quand la classe se calme.",
+    tagline: "Cinq plans de profondeur, baobabs, termitières, rochers, tronc creux et point d'eau : les animaux sortent de derrière le décor quand la classe se calme.",
     rows: [
-      { y: 0.70, scale: 0.50, panK: 0.010 },
-      { y: 0.755, scale: 0.68, panK: 0.016 },
-      { y: 0.84, scale: 0.95, panK: 0.025 },
-      { y: 0.95, scale: 1.18, panK: 0.035 }
+      { y: 0.695, scale: 0.50, panK: 0.008 },
+      { y: 0.735, scale: 0.64, panK: 0.012 },
+      { y: 0.80, scale: 0.82, panK: 0.019 },
+      { y: 0.875, scale: 1.02, panK: 0.028 },
+      { y: 0.955, scale: 1.22, panK: 0.038 }
     ],
     shadows: true,
     backdrop: backdrop,
