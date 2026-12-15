@@ -64,10 +64,18 @@
     </div>
   </div>
 
+  <div>
+    <div class="lbl">Sonomètre USB</div>
+    <div class="row meterRow">
+      <button type="button" class="x meterBtn" id="btnMeter0">Connecter le sonomètre</button>
+      <span class="fine" id="meterNote0"></span>
+    </div>
+  </div>
+
   <button type="button" class="go" id="btnGo">Commencer la partie</button>
   <button type="button" class="linkbtn" id="btnAlbum0">Voir l'album des animaux</button>
 
-  <p class="fine">En silence, un nouvel animal sort environ toutes les 10 s de calme. Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Sans micro, un curseur de bruit simulé prend le relais.</p>
+  <p class="fine">En silence, un nouvel animal sort environ toutes les 10 s de calme. Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Un sonomètre USB branché sur l'ordinateur peut aussi être utilisé (Chrome ou Edge). Sans micro, un curseur de bruit simulé prend le relais.</p>
 </section>
 
 <button type="button" id="menuBtn" hidden>Menu</button>
@@ -82,6 +90,7 @@
     </span>
   </label>
   <button type="button" id="btnMic">Activer le micro</button>
+  <button type="button" id="btnMeter">Sonomètre</button>
   <span id="simBox" hidden>
     <label for="simIn">Bruit simulé</label>
     <input id="simIn" type="range" min="0" max="100" value="6">
@@ -167,6 +176,14 @@
       <p class="fine" id="paceNote" style="margin-top:6px"></p>
     </div>
 
+    <div class="meterPanel">
+      <div class="lbl">Sonomètre USB</div>
+      <div class="row meterRow">
+        <button type="button" class="x meterBtn" id="btnMeter2">Connecter le sonomètre</button>
+        <span class="fine" id="meterNote"></span>
+      </div>
+    </div>
+
     <label class="check"><input type="checkbox" id="chkSounds" checked> Sons d'ambiance et carillons</label>
     <label class="check"><input type="checkbox" id="chkSim"> Utiliser le bruit simulé (sans micro)</label>
 
@@ -201,6 +218,7 @@
 
 <script src="js/core.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/sonometer.js"></script>
 <!--
   Pour ajouter un decor : creer js/scenes/<id>/ avec ses dessins d'animaux
   puis un scene.js qui appelle SC.registerScene({...}), et inclure ses scripts ici.
