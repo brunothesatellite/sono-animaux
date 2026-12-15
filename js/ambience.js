@@ -188,6 +188,13 @@
       noise(ac, a, { kind: 'pink', filter: 'lowpass', freq: 880, gain: 0.075, lfo: { rate: 0.12, depth: 0.032 } });
       tone(ac, a, { type: 'sine', freq: 1175, gain: 0.006, vibrato: { rate: 0.5, depth: 80 }, tremolo: { rate: 2.8, depth: 0.004 } });
       tone(ac, a, { type: 'triangle', freq: 196, gain: 0.011, tremolo: { rate: 0.15, depth: 0.005 } });
+    },
+    maison: function (ac, a) {
+      noise(ac, a, { kind: 'brown', filter: 'lowpass', freq: 380, gain: 0.1, lfo: { rate: 0.07, depth: 0.04 } });
+      noise(ac, a, { kind: 'pink', filter: 'lowpass', freq: 1200, gain: 0.04, lfo: { rate: 0.14, depth: 0.018 } });
+      noise(ac, a, { kind: 'white', filter: 'bandpass', freq: 2400, q: 2.5, gain: 0.014, lfo: { rate: 0.19, depth: 0.01 } });
+      tone(ac, a, { type: 'sine', freq: 261.63, gain: 0.005, tremolo: { rate: 0.21, depth: 0.004 } });
+      tone(ac, a, { type: 'sine', freq: 329.63, gain: 0.004, tremolo: { rate: 0.17, depth: 0.003 } });
     }
   };
   builders.profondeurs = builders.abysses;

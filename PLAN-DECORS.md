@@ -755,7 +755,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
 | 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | ✅ fait |
 | 12 | Microcosmos (15) | pollen/rosée, `fly`/`climb`, ambiance `microcosmos` | 1–2 | ✅ fait |
-| 13 | Maison (15) | crépuscule fixe, halos/braises, `fly`/`float`/`burrow`, ambiance `maison` | 1–2 | ⏳ à faire |
+| 13 | Maison (15) | crépuscule fixe, halos/braises, `fly`/`float`/`burrow`, ambiance `maison` | 1–2 | ✅ fait |
 | 14 | Montagne (18) | `climb`, `fly`, `burrow`, neige/torrent, ambiance `montagne` | 1–2 | ⏳ à faire |
 | 15 | Imaginaire (16) | `fly`/`float`, halos, particules, ambiance `imaginaire` | 1–2 | ⏳ à faire |
 | 16 | Préhistoire (24) | volcan, braises, `fly`/`swim`, ambiance `prehistoire` | 2–3 | ⏳ à faire |
