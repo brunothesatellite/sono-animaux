@@ -1,8 +1,8 @@
 # Plan de développement — les 8 décors manquants
 
-Document de travail pour ajouter à Sono-animaux les environnements **Jungle, Océan, Banquise, Désert, Lac, Grandes profondeurs, Forêt et Ferme**.
+Document de travail pour ajouter à Sono-animaux les environnements **Jungle, Océan, Banquise, Désert, Lac, Grandes profondeurs, Forêt, Ferme, Noël et Halloween**.
 
-> **Site de référence pour l'implémentation : https://shhclass.com/fr/**
+> **Site de référence pour l'implémentation : https://shhclass.com/fr/** — il présente notamment le décor **Noël** (village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige, 21 visiteurs). Le décor **Halloween** est une proposition originale (§4.10).
 > Il sert de référence pour l'organisation des décors, les ambiances et les fonctionnalités attendues. Les listes d'espèces par décor ont été identifiées à partir de son contenu (données factuelles : noms d'animaux et d'environnements). Tous les dessins, animations, textes, descriptions et éléments de décor sont **créés de façon originale** pour Sono-animaux (canvas 2D, style plat, sans asset externe).
 
 ---
@@ -89,8 +89,10 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
 | 6 | Banquise | `banquise` | 21 | Glace, icebergs, chenal d'eau, aurores boréales |
 | 7 | Océan | `ocean` | 25 | Récif corallien, nageurs (`swim`), bulles |
 | 8 | Grandes profondeurs | `abysses` | 21 | Nuit totale, bioluminescence, cheminées, épave |
+| 9 | Noël | `noel` | 21 | Village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige ; `night`, neige, lumières chaudes |
+| 10 | Halloween | `halloween` | 21 | Monstres et décor d'Halloween **gentils et rigolos** (pas effrayants) : citrouilles souriantes, manoir facétieux, arbres tordus, toiles d'araignées, lanternes ; `night`, lumières orange/violettes |
 
-Après ces 8 décors : compléter la **Savane** de 20 à 31 espèces (§12).
+Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
 ---
 
@@ -441,6 +443,98 @@ Après ces 8 décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
 ---
 
+### 4.9 Noël — `noel` (21 visiteurs)
+
+**Référence** : informations factuelles du site de référence (https://shhclass.com/fr/) — village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige ; 21 visiteurs dont Renne, Rouge-gorge, Chiot, Lutin ; le Père Noël, l'Ours polaire et le Loup arctique sont les visiteurs épiques. Tous les dessins, textes et animations restent originaux.
+
+**Ambiance** : soir de fête sous la neige, ciel étoilé bleu nuit, lumières chaudes aux fenêtres, guirlandes et boules colorées, neige douce qui tombe, clochettes très discrètes. `scene.night = true` (nuit forcée, ambiance féerique et non sombre).
+
+**Plans** : sol enneigé du village ; sapin, maisons et collines en arrière-plan ; congères, cadeaux, traîneau, bonhomme de neige et sapins en occultants ; premier plan givré.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : grand sapin décoré (guirlandes, boules, étoile, lumières qui scintillent), maisons aux toits enneigés et fenêtres jaunes, maison en pain d'épices avec bonbons colorés, cheminées avec fumée douce, collines de neige, étoiles, flocons.
+- Occultants par rangée : congères, petits sapins enneigés, paquets cadeaux, traîneau, bonhomme de neige, barrières en bois, sacs de jouets, poteaux de guirlandes, bancs de neige, buissons givrés.
+- Premier plan : branches de sapin givrées dans les coins, paquets cadeaux, lanterne chaude, flocons et paillettes de neige, petite neige portée par le vent.
+- Interactif : traîneau (Père Noël, lutins, rennes), cheminée, grand sapin, atelier de jouets.
+- Moteur / rendu : `particles: [snow, motes dorés, fireflies]`, `night = true`, halos chauds (`glow`) sur les fenêtres, lanternes et le traîneau ; preset d'ambiance `noel` (vent froid doux + clochettes légères) à ajouter dans `ambience.js`.
+
+**Visiteurs**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| xreindeer | Renne | rare | 2 | traîneau / derrière une congère, marche |
+| xrobin | Rouge-gorge | commun | 1 | perchoir buisson ou branche de sapin (vol) |
+| bullfinch | Bouvreuil | commun | 1 | haie enneigée, perchoir (vol) |
+| bluetit | Mésange bleue | commun | 1 | mangeoire / poteau, vol |
+| xsquirrel | Écureuil | commun | 2 | souche ou tronc enneigé, bondit |
+| xhare | Lièvre variable | commun | 3 | derrière une congère, bonds |
+| xfox | Renard polaire | rare | 2 | derrière un banc de neige |
+| xermine | Hermine | commun | 3 | sous les rochers / congères, furtive |
+| xpenguin | Manchot | commun | 3 | glisse sur la neige depuis un bloc |
+| puppy | Chiot | commun | 3 | niche / paquet cadeau, remue la queue |
+| gingerman | Bonhomme en pain d'épices | commun | 3 | devant la maison en pain d'épices, petits sauts |
+| elf | Lutin | commun | 2 | derrière les cadeaux / l'atelier, sautille |
+| melchior | Melchior | rare | 1 | en route près du village, perchoir ? (marche) |
+| gaspard | Gaspard | rare | 2 | en route derrière les sapins |
+| balthazar | Balthazar | rare | 2 | en route derrière les congères |
+| santa | Père Noël | épique | 2 | traîneau / cheminée, salue de la main |
+| xowl | Harfang des neiges | rare | 1 | vol, perchoir sur le sapin ou une branche |
+| xmoose | Élan | rare | 2 | derrière les grands sapins |
+| xlynx | Lynx | rare | 2 | rocher enneigé |
+| xpolarbear | Ours polaire | épique | 3 | grand bloc de neige / congère |
+| xwolf | Loup arctique | épique | 2 | derrière une congère, observe |
+
+**Notes** : le Renne et le Père Noël peuvent former une petite scène finale (traîneau qui traverse le ciel quand tous les visiteurs sont sortis) ; éviter tout contenu religieux autre que les personnages folkloriques cités ; neige, lumières et cadeaux doivent rester doux et lisibles sur fond sombre.
+
+---
+
+### 4.10 Halloween — `halloween` (21 créatures gentilles — proposition)
+
+**Proposition originale** (absent du site de référence) : un décor d'Halloween **festif et malicieux, jamais effrayant** pour les 2–10 ans. Les animaux sont remplacés par des créatures et des monstres **souriants et timides** : pas de sang, pas de crocs réalistes, pas de cris, pas de sauts surprise ; des formes rondes, des couleurs chaudes (orange, violet, citrouille, menthe) et des expressions joyeuses. Les créatures sortent de leur cachette comme les animaux quand la classe est calme.
+
+**Ambiance** : crépuscule d'automne violet et indigo, lune ronde orangée, fenêtres chaleureuses du manoir, citrouilles souriantes, lanternes suspendues, feuilles mortes qui volent, brume douce et feu follet.
+
+**Plans** : chemin et cour devant un manoir rigolo ; arbres tordus et collines en arrière-plan ; citrouilles, bottes de foin, barrières tordues, tombes rigolotes et chaudron en occultants ; premier plan avec branches, feuilles et citrouilles.
+
+**Sous-éléments de décor**
+
+- Arrière-plan : ciel dégradé violet/indigo, étoiles, lune orangée (avec un léger sourire ou de simples cratères), manoir en silhouette aux fenêtres jaunes et cheminée qui fume, arbres tordus aux branches en spirale, chauves-souris souriantes en vol lointain, collines et brume.
+- Occultants par rangée : citrouilles sculptées souriantes (jack-o'-lantern), bottes de foin, barrières en bois tordu, tombes rigolotes aux épitaphes douces (« Ci-gît Grelon, il adorait les bonbons »), tronc creux, buissons de ronces, chaudron, caisses de citrouilles, épouvantail, piliers de pierre moussue.
+- Premier plan : branches sombres et feuilles d'automne dans les coins, citrouilles souriantes, toiles d'araignées avec petites araignées rigolotes, lanternes chaudes, feu follet, brume basse.
+- Interactif : chaudron qui fait des bulles colorées, vieux chêne creux, balai de sorcière, épouvantail, manoir.
+- Moteur / rendu : `night = true`, `particles: [leaves, embers, fireflies]` (feuilles mortes, braises/lanternes, feux follets), `glow` orange/jaune sur citrouilles et fenêtres, violet doux sur le manoir ; preset d'ambiance `halloween` (vent d'automne doux, grésillements de bougie, hululement très feutré) à ajouter dans `ambience.js`. Prévoir éventuellement un libellé `scene.castLabel = 'créatures'` pour le HUD et l'album (« Créatures rencontrées »), et un mode `float` (flottement vertical lent) pour les fantômes, ou réutiliser `swim`/`fly`.
+
+**Créatures (à la place des animaux)**
+
+| id | Nom | Rareté | Plan | Cachette / mode |
+|---|---|---|---|---|
+| pumpkin | Citrouille souriante | commun | 3 | derrière les citrouilles, roule doucement |
+| bat | Chauve-souris | commun | 1 | vol/perchoir sur une branche |
+| blackcat | Chat noir | commun | 3 | derrière un buisson / sur la barrière |
+| spider | Araignée rigolote | commun | 2 | sur sa toile dans un coin (climb) |
+| ghost | Fantôme timide | commun | 2 | flotte derrière un arbre ou un rideau (float) |
+| witch | Petite sorcière | commun | 3 | derrière le chaudron, remue une cuillère |
+| owl | Hibou | commun | 1 | perchoir sur un arbre tordu (fly) |
+| toad | Crapaud | commun | 3 | sous un rocher / un champignon |
+| crow | Corbeau | commun | 1 | vol, perchoir sur l'épouvantail |
+| zombie | Zombie rigolo | commun | 3 | derrière une pierre, salue de la main |
+| mummy | Momie farceuse | rare | 2 | derrière un pilier, bandelettes qui ondulent |
+| skeleton | Squelette dansant | rare | 2 | sort de derrière une souche (burrow/ground), danse |
+| werewolf | Loup-garou tout doux | rare | 2 | derrière les ronces, queue qui remue |
+| vampire | Petit vampire poli | rare | 2 | derrière un arbre, cape et sourire |
+| scarecrow | Épouvantail farceur | rare | 2 | dans le champ, bras qui saluent |
+| gargoyle | Gargouille souriante | rare | 2 | sur un pilier de pierre (climb) |
+| broomwitch | Sorcière sur son balai | rare | 1 | vol, perchoir sur le toit du manoir |
+| wisp | Feu follet | rare | 1 | flotte au-dessus du chemin (float, glow) |
+| bigghost | Le Grand Fantôme | épique | 2 | flotte devant le manoir, protecteur et souriant (glow doux) |
+| pumpkinqueen | La Reine des Citrouilles | épique | 3 | trône de citrouilles, couronne et lanterne |
+| candywizard | Le Sorcier des Bonbons | épique | 2 | derrière le chaudron, distribue des sucreries |
+
+**Notes** : appliquer la même mécanique de cachettes et de retour au calme que pour les animaux ; remplacer les sons inquiétants par des notes de xylophone, clochettes et bulles de chaudron ; vérifier que chaque créature reste lisible et souriante, sans dents pointues exagérées ni obscurité totale.
+
+---
+
 ## 5. Ordre de livraison proposé
 
 | Étape | Contenu | Dépendances moteur | Session estimée | État |
@@ -448,13 +542,15 @@ Après ces 8 décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 0 | Évolutions moteur P0 (rythme auto, `motion`, cachettes) + tests | — | 1 | ✅ fait |
 | 1 | Ferme (19) | P0 | 1–2 | ✅ fait |
 | 2 | Forêt (20) | `burrow`, `climb` | 1–2 | ✅ fait |
-| 3 | Lac (21) | `swim` eau douce, perchoirs | 1–2 | à faire |
+| 3 | Lac (21) | `swim` eau douce, perchoirs | 1–2 | ✅ fait |
 | 4 | Désert (20) | `burrow` | 1–2 | à faire |
 | 5 | Jungle (24) | `climb`, `perch`, `swim` | 2 | à faire |
 | 6 | Banquise (21) | aurores, neige, `swim` | 2 | à faire |
 | 7 | Océan (25) | `aquatic`, récifs, bulles | 2 | à faire |
 | 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 | à faire |
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
+| 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | à faire |
+| 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | à faire |
 
 Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
 
