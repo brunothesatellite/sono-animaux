@@ -83,6 +83,8 @@
     def.rowCover = def.rowCover || null;
     def.particles = def.particles || null;
     def.perchSpots = Array.isArray(def.perchSpots) ? def.perchSpots : [];
+    def.hides = Array.isArray(def.hides) ? def.hides : null;
+    def.finale = def.finale && typeof def.finale.draw === 'function' ? def.finale : null;
     def.ambience = def.ambience || def.id;
     def.castLabel = def.castLabel || null;
     def.castOne = def.castOne || null;

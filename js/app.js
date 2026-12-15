@@ -115,6 +115,13 @@
     phase: 0,
     spawnClock: 0,
     firstTick: true,
+    hides: [],
+    microClock: 0,
+    microNextAt: 8,
+    microActive: null,
+    finaleDone: false,
+    finaleT: 0,
+    finaleActive: false,
     uiAcc: 0,
     panX: 0,
     pointerNx: 0,
@@ -166,6 +173,53 @@
     }
   }
 
+  function motionOf(def) {
+    return def.motion || 'ground';
+  }
+
+  function buildHides(list) {
+    if (state.scene && Array.isArray(state.scene.hides) && state.scene.hides.length) {
+      return state.scene.hides.map(function (h, i) {
+        return {
+          id: h.id || ('hide' + i),
+          x: typeof h.x === 'number' ? h.x : 0.5,
+          row: typeof h.row === 'number' ? h.row : undefined,
+          type: h.type || 'ground',
+          cap: Math.max(1, Math.floor(Number(h.cap) || 1)),
+          maxSize: typeof h.maxSize === 'number' ? h.maxSize : undefined,
+          minSize: typeof h.minSize === 'number' ? h.minSize : undefined,
+          only: h.only ? (Array.isArray(h.only) ? h.only : [h.only]) : null,
+          fav: h.fav ? (Array.isArray(h.fav) ? h.fav : [h.fav]) : null,
+          source: h.source || null
+        };
+      });
+    }
+    var map = {};
+    var out = [];
+    list.forEach(function (def) {
+      var motion = motionOf(def);
+      if (motion === 'fly' || motion === 'climb') return;
+      var hx = typeof def.hideX === 'number' ? def.hideX : def.x;
+      if (motion === 'burrow' && typeof def.burrowX === 'number') hx = def.burrowX;
+      var type = motion === 'burrow' ? 'burrow' : motion === 'swim' ? 'water' : motion === 'float' ? 'air' : 'ground';
+      var row = typeof def.row === 'number' ? def.row : 0;
+      var key = row + '|' + type + '|' + Math.round(hx * 100);
+      var cap = def.size < 85 ? 2 : 1;
+      if (!map[key]) {
+        map[key] = {
+          id: key, x: hx, row: row, type: type, cap: cap,
+          maxSize: def.size * 1.15, minSize: undefined, only: null,
+          fav: null, source: def.id
+        };
+        out.push(map[key]);
+      } else {
+        map[key].maxSize = Math.max(map[key].maxSize, def.size * 1.15);
+        if (def.size < 85) map[key].cap = Math.min(3, map[key].cap + 1);
+      }
+    });
+    return out;
+  }
+
   function buildRuntimeAnimals() {
     var list = state.scene ? state.scene.animals : [];
     var n = list.length;
@@ -181,11 +235,17 @@
         order: Math.random(),
         returnAt: 0,
         returnStage: 0,
+        hideX: typeof def.hideX === 'number' ? def.hideX : undefined,
+        burrowX: typeof def.burrowX === 'number' ? def.burrowX : undefined,
+        hideSpot: null,
+        edgeHide: false,
+        resting: false,
         notified: false,
         box: null,
         phase: i * 1.73
       };
     });
+    state.hides = buildHides(list);
     state.noise = 0;
     state.bucket = 0;
     state.scared = false;
@@ -195,8 +255,74 @@
     state.sessionFound = new Set();
     state.calmSeconds = 0;
     state.newDiscoveries = 0;
+    state.microActive = null;
+    state.microClock = 0;
+    state.microNextAt = 6 + Math.random() * 4;
+    state.finaleDone = false;
+    state.finaleT = 0;
+    state.finaleActive = false;
     state.drawOrder = [];
     if ($('hudN')) updateHudCounts();
+  }
+
+  function coversFor(an) {
+    var def = an.def;
+    var motion = motionOf(def);
+    if (motion === 'fly' || motion === 'climb') return [];
+    var want = motion === 'burrow' ? ['burrow']
+      : motion === 'swim' ? ['water']
+        : motion === 'float' ? ['air', 'ground', 'water']
+          : ['ground'];
+    return state.hides.filter(function (h) {
+      if (want.indexOf(h.type) === -1) return false;
+      if (h.row !== undefined && (def.row || 0) !== h.row) return false;
+      if (h.only && h.only.indexOf(def.id) === -1) return false;
+      if (h.maxSize !== undefined && def.size > h.maxSize) return false;
+      if (h.minSize !== undefined && def.size < h.minSize) return false;
+      var used = state.animals.filter(function (o) { return o !== an && o.hideSpot === h; }).length;
+      return used < h.cap;
+    });
+  }
+
+  function edgeHideFor(an) {
+    var d = an.def;
+    return { id: 'edge', x: d.x < 0.5 ? -0.08 : 1.08, row: d.row || 0, type: 'edge', cap: 99, edge: true };
+  }
+
+  function chooseHide(an) {
+    var d = an.def;
+    var motion = motionOf(d);
+    if (motion === 'fly' || motion === 'climb') {
+      an.hideSpot = null;
+      an.hideX = typeof d.hideX === 'number' ? d.hideX : an.hideX;
+      an.burrowX = typeof d.burrowX === 'number' ? d.burrowX : an.burrowX;
+      an.edgeHide = false;
+      return;
+    }
+    var covers = coversFor(an);
+    var best = null;
+    var bestScore = Infinity;
+    for (var i = 0; i < covers.length; i++) {
+      var h = covers[i];
+      var score = Math.abs(h.x - d.x) + Math.abs((h.row || 0) - (d.row || 0)) * 0.6;
+      if (h.fav && h.fav.indexOf(d.id) !== -1) score -= 1;
+      if (h.source === d.id) score -= 2;
+      if (h.edge) score += 0.2;
+      if (score < bestScore) {
+        bestScore = score;
+        best = h;
+      }
+    }
+    if (!best) best = edgeHideFor(an);
+    an.hideSpot = best;
+    an.edgeHide = !!best.edge;
+    if (motion === 'burrow') {
+      an.burrowX = best.x;
+      an.hideX = typeof d.hideX === 'number' ? d.hideX : best.x;
+    } else {
+      an.hideX = best.x;
+      an.burrowX = typeof d.burrowX === 'number' ? d.burrowX : best.x;
+    }
   }
 
   // ---------- Son (Web Audio, tout est genere sur l'appareil) ----------
@@ -627,6 +753,10 @@
     var pop = 0.9 + 0.1 * e;
     var calmMood = clamp(1 - state.bucket, 0, 1);
     var mood = preview ? 0.9 : clamp(0.35 + 0.65 * calmMood + (an.stage >= 3 ? 0.15 : 0), 0, 1);
+    if (an.resting) mood *= 0.55;
+    if (state.microActive && state.microActive.type !== 'nap' && (state.microActive.a === an || state.microActive.b === an)) {
+      mood = Math.min(1, mood + 0.15);
+    }
     var bw = d.size * 0.9 * L.scale;
     var bh = d.size * L.scale;
     var t0 = state.t + an.phase;
@@ -698,7 +828,8 @@
     if (motion === 'swim') {
       var tSwim = t0;
       var scaleSwim = L.scale * (d.swimScale || 1) * pop;
-      var hideSwimX = typeof d.hideX === 'number' ? layoutX(d.hideX, row) : L.x - d.dir * d.size * 0.8 * L.scale;
+      var swimHideFrac = typeof an.hideX === 'number' ? an.hideX : d.hideX;
+      var hideSwimX = typeof swimHideFrac === 'number' ? layoutX(swimHideFrac, row) : L.x - d.dir * d.size * 0.8 * L.scale;
       var swimX = hideSwimX + (L.x - hideSwimX) * sm;
       var wander = d.swimWander !== undefined ? d.swimWander : 0.12;
       swimX += Math.sin(tSwim * 0.5) * d.size * wander * L.scale;
@@ -720,7 +851,8 @@
 
     if (motion === 'burrow') {
       var groundY = H * (typeof d.hideY === 'number' ? d.hideY : row.y);
-      var bx = typeof d.burrowX === 'number' ? d.burrowX : d.x;
+      var burrowFrac = typeof an.burrowX === 'number' ? an.burrowX : d.burrowX;
+      var bx = typeof burrowFrac === 'number' ? burrowFrac : d.x;
       var burrowDrawX = layoutX(bx, row);
       var riseBurrow = (1 - em) * d.size * 1.15 * L.scale;
       var alphaBurrow = clamp(em * 2.6, 0, 1);
@@ -769,7 +901,8 @@
       var tFloat = t0;
       var scaleFloat = L.scale * (d.floatScale || 1) * pop;
       var baseYFloat = typeof d.air === 'number' ? H * d.air : L.y - d.size * 0.12 * L.scale;
-      var hideFloatX = typeof d.hideX === 'number' ? layoutX(d.hideX, row) : L.x - face * d.size * 0.8 * L.scale;
+      var floatHideFrac = typeof an.hideX === 'number' ? an.hideX : d.hideX;
+      var hideFloatX = typeof floatHideFrac === 'number' ? layoutX(floatHideFrac, row) : L.x - face * d.size * 0.8 * L.scale;
       var floatX = hideFloatX + (L.x - hideFloatX) * sm;
       var floatBob = Math.sin(tFloat * (d.floatSpeed || 1.3)) * d.size * (d.floatBob !== undefined ? d.floatBob : 0.06) * L.scale;
       var floatSway = Math.sin(tFloat * 0.7 + 0.5) * (d.floatSway !== undefined ? d.floatSway : 0.04);
@@ -791,7 +924,8 @@
     var step = walking ? Math.sin(em * 24) : 0;
     var bounce = walking ? Math.abs(step) * d.size * 0.02 * L.scale : 0;
     var rise = (1 - em) * d.size * 0.8 * L.scale;
-    var hideX = typeof d.hideX === 'number' ? layoutX(d.hideX, L.row) : L.x - d.dir * d.size * 0.6 * L.scale;
+    var groundHideFrac = typeof an.hideX === 'number' ? an.hideX : d.hideX;
+    var hideX = typeof groundHideFrac === 'number' ? layoutX(groundHideFrac, L.row) : L.x - d.dir * d.size * 0.6 * L.scale;
     var drawX = hideX + (L.x - hideX) * sm;
 
     if (state.scene.shadows) {
@@ -868,6 +1002,123 @@
     if (env.aquatic) SC.draw.bubbles(ctx, env, state.t);
     state.scene.foreground(ctx, env, state.t);
     if (state.scene.particles) SC.draw.particles(ctx, env, state.t, state.scene.particles);
+    drawEmotes();
+    if (state.finaleActive && state.scene.finale) {
+      var fdur = state.scene.finale.duration || 6;
+      state.scene.finale.draw(ctx, env, clamp(state.finaleT / fdur, 0, 1));
+    }
+  }
+
+  function drawSymbol(x, y, symbol, scale, alpha, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = alpha;
+    if (symbol === 'note') {
+      ctx.fillStyle = '#c9483a';
+      ctx.beginPath();
+      ctx.ellipse(-2, 4, 5, 3.8, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#c9483a';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(2.4, 3);
+      ctx.lineTo(2.4, -10);
+      ctx.quadraticCurveTo(8, -8, 8, -3);
+      ctx.stroke();
+    } else if (symbol === 'heart') {
+      ctx.fillStyle = '#e0566a';
+      ctx.beginPath();
+      ctx.moveTo(0, 7);
+      ctx.bezierCurveTo(-11, -1, -8, -10, 0, -4);
+      ctx.bezierCurveTo(8, -10, 11, -1, 0, 7);
+      ctx.fill();
+    } else if (symbol === 'drop') {
+      ctx.fillStyle = '#4aa3df';
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(8, 1, 6, 5);
+      ctx.quadraticCurveTo(0, 12, -6, 5);
+      ctx.quadraticCurveTo(-8, 1, 0, -10);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath();
+      ctx.ellipse(-2, 3, 1.6, 2.6, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (symbol === 'leaf') {
+      ctx.rotate(-0.5 + 0.15 * Math.sin(t * 2));
+      ctx.fillStyle = '#5ca24a';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 9, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30,70,25,.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(8, 0);
+      ctx.stroke();
+    } else if (symbol === 'star') {
+      ctx.fillStyle = '#f2b441';
+      ctx.beginPath();
+      for (var i = 0; i < 10; i++) {
+        var r = i % 2 === 0 ? 9 : 4;
+        var a = -Math.PI / 2 + i * Math.PI / 5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#2b2118';
+      ctx.font = '800 18px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(symbol === 'z' ? 'Z' : symbol, 0, 1);
+    }
+    ctx.restore();
+  }
+
+  function drawEmotes() {
+    var m = state.microActive;
+    if (!m) return;
+    var alpha = Math.min(1, Math.min(m.elapsed * 4, (m.duration - m.elapsed) * 3));
+    if (alpha <= 0) return;
+    var players = [m.a];
+    if (m.b) players.push(m.b);
+    for (var i = 0; i < players.length; i++) {
+      var an = players[i];
+      if (!an || !an.box || !visibleForMicro(an)) continue;
+      var bx = an.box.cx || (an.box.x + an.box.w / 2);
+      var by = an.box.top - 20 - Math.sin(state.t * 2 + i) * 3;
+      var sym = 'note';
+      if (m.type === 'nap') sym = Math.floor(m.elapsed * 1.6 + i) % 2 === 0 ? 'z' : 'Z';
+      else if (m.type === 'snack') sym = 'leaf';
+      else if (m.type === 'drink') sym = 'drop';
+      else if (m.type === 'cuddle') sym = 'heart';
+      else if (m.type === 'sing') sym = i === 0 ? 'note' : 'star';
+      else if (m.type === 'talk') {
+        var seq = ['?', '!', 'note', 'heart'];
+        sym = seq[(Math.floor(m.elapsed * 1.6) + i) % seq.length];
+      }
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      SC.ell(ctx, bx, by, 15, 13.5, 'rgba(255,248,234,.94)');
+      ctx.strokeStyle = 'rgba(60,45,30,.32)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 15, 13.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,248,234,.94)';
+      ctx.beginPath();
+      ctx.moveTo(bx - 3, by + 12);
+      ctx.lineTo(bx, by + 18);
+      ctx.lineTo(bx + 4, by + 11);
+      ctx.closePath();
+      ctx.fill();
+      drawSymbol(bx, by, sym, 0.78 + 0.06 * Math.sin(state.t * 5 + i), 1, state.t);
+      ctx.restore();
+    }
   }
 
   var toastTimer = 0;
@@ -979,6 +1230,7 @@
     an.emerge = 0;
     an.rest = true;
     an.returnAt = 0;
+    chooseHide(an);
   }
 
   function enforceCap(extra, protect) {
@@ -999,6 +1251,7 @@
     an.rest = false;
     an.hidden = true;
     an.emerge = 0;
+    if (!an.hideSpot) chooseHide(an);
     an.returnAt = state.elapsed + 2.6;
     an.returnStage = Math.max(an.stage, 2);
     an.order = state.elapsed;
@@ -1044,6 +1297,7 @@
         returnFromRest(chosen);
         return;
       }
+      chooseHide(chosen);
       chosen.stage = 1;
       chosen.hidden = false;
       chosen.emerge = Math.min(chosen.emerge || 0, 0.35);
@@ -1062,6 +1316,11 @@
       an.rest = false;
       an.returnAt = 0;
       an.returnStage = 0;
+      an.hideSpot = null;
+      an.edgeHide = false;
+      an.resting = false;
+      an.hideX = typeof an.def.hideX === 'number' ? an.def.hideX : undefined;
+      an.burrowX = typeof an.def.burrowX === 'number' ? an.def.burrowX : undefined;
       an.order = Math.random();
       an.notified = false;
       an.box = null;
@@ -1078,6 +1337,8 @@
         an.emerge = 0;
         an.hidden = false;
         an.returnAt = 0;
+        an.hideSpot = null;
+        an.resting = false;
       } else if (an.stage >= 2 && !an.hidden && !an.rest) {
         visible.push(an);
       }
@@ -1086,8 +1347,10 @@
     visible.forEach(function (an) {
       an.hidden = true;
       an.emerge = 0;
+      an.resting = false;
       an.returnStage = an.stage;
       an.returnAt = 0;
+      chooseHide(an);
     });
     showNoiseAlert();
     toast(state.afterNoise === 0 ? "Trop de bruit… tout le monde s'en va." : "Trop de bruit… ils courent se cacher.", 2400);
@@ -1125,6 +1388,76 @@
         }
       });
       toast('Le calme revient… tout le monde revient !', 2800);
+    }
+  }
+
+  function visibleForMicro(an) {
+    return !!(an && an.stage >= 2 && !an.hidden && !an.rest && an.emerge >= 0.65);
+  }
+
+  function endMicroScene() {
+    if (!state.microActive) return;
+    var m = state.microActive;
+    if (m.a) m.a.resting = false;
+    if (m.b) m.b.resting = false;
+    state.microActive = null;
+  }
+
+  function startMicroScene() {
+    var vis = state.animals.filter(visibleForMicro);
+    if (!vis.length) return false;
+    var pool = [];
+    if (vis.length >= 2) pool.push('talk', 'sing', 'cuddle');
+    var solo = vis.filter(function (a) {
+      return motionOf(a.def) !== 'fly' || a.def.perchSpot !== undefined || a.def.perchY !== undefined;
+    });
+    if (solo.length) pool.push('nap', 'snack', 'drink');
+    if (!pool.length) return false;
+    var type = pool[Math.floor(Math.random() * pool.length)];
+    var a = vis[Math.floor(Math.random() * vis.length)];
+    var b = null;
+    if (type === 'talk' || type === 'sing' || type === 'cuddle') {
+      a = vis[Math.floor(Math.random() * vis.length)];
+      var others = vis.filter(function (x) { return x !== a; });
+      others.sort(function (x, y) {
+        var dx = Math.abs((x.def.x || 0) - (a.def.x || 0)) + Math.abs((x.def.row || 0) - (a.def.row || 0)) * 0.5;
+        var dy = Math.abs((y.def.x || 0) - (a.def.x || 0)) + Math.abs((y.def.row || 0) - (a.def.row || 0)) * 0.5;
+        return dx - dy;
+      });
+      var near = others.filter(function (x) { return Math.abs((x.def.x || 0) - (a.def.x || 0)) < 0.35; });
+      var pick = near.length ? near : others;
+      if (pick.length) b = pick[Math.floor(Math.random() * pick.length)];
+      else type = 'nap';
+    }
+    if (type === 'nap') {
+      if (!solo.length) return false;
+      a = solo[Math.floor(Math.random() * solo.length)];
+    } else if (type === 'snack' || type === 'drink') {
+      a = solo[Math.floor(Math.random() * solo.length)];
+    }
+    var dur = type === 'nap' ? 5.5 : (type === 'snack' || type === 'drink') ? 3.8 : 4.4;
+    state.microActive = { type: type, a: a, b: b, elapsed: 0, duration: dur };
+    if (type === 'nap') a.resting = true;
+    return true;
+  }
+
+  function updateMicroScene(dt) {
+    state.microClock += dt;
+    if (state.microActive) {
+      var m = state.microActive;
+      m.elapsed += dt;
+      if (!visibleForMicro(m.a) || (m.b && !visibleForMicro(m.b)) || m.elapsed >= m.duration) {
+        endMicroScene();
+        state.microClock = 0;
+        state.microNextAt = 6 + Math.random() * 6;
+      }
+    } else if (state.microClock >= state.microNextAt) {
+      if (startMicroScene()) {
+        state.microClock = 0;
+      } else {
+        state.microClock = 0;
+        state.microNextAt = 4 + Math.random() * 4;
+      }
     }
   }
 
@@ -1171,6 +1504,18 @@
 
     state.phase = clamp(state.elapsed / (60 * phaseMinutes()), 0, 1);
 
+    var fin = state.scene && state.scene.finale;
+    if (fin && !state.finaleDone && state.phase >= (fin.at !== undefined ? fin.at : 0.8)) {
+      state.finaleDone = true;
+      state.finaleActive = true;
+      state.finaleT = 0;
+      if (fin.toast) toast(fin.toast, 3800);
+    }
+    if (state.finaleActive) {
+      state.finaleT += dt;
+      if (state.finaleT >= (fin && fin.duration ? fin.duration : 6)) state.finaleActive = false;
+    }
+
     for (var k = 0; k < state.animals.length; k++) {
       var a = state.animals[k];
       if (a.hidden || a.stage === 0) {
@@ -1181,6 +1526,8 @@
         a.emerge = clamp(a.emerge + dt * 0.7, 0, 1);
       }
     }
+
+    updateMicroScene(dt);
 
     state.uiAcc += dt;
     if (state.uiAcc >= 0.08) {
@@ -1247,6 +1594,12 @@
     state.firstTick = true;
     state.sessionFound = new Set();
     state.uiAcc = 0;
+    endMicroScene();
+    state.microClock = 0;
+    state.microNextAt = 6 + Math.random() * 4;
+    state.finaleDone = false;
+    state.finaleT = 0;
+    state.finaleActive = false;
     hideNoiseAlert();
     resetAllAnimals();
     state.animals.forEach(function (an) {

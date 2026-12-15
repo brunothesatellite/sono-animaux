@@ -398,6 +398,37 @@
           var rm = baseSize * p.r * p.z * (0.6 + env.baseScale * 0.4);
           a = opacity * (0.3 + 0.4 * Math.max(0, Math.sin(t * 0.6 * p.v + p.p)));
           if (a > 0.03) ell(ctx, x, y, rm, rm, rgba(color, a));
+        } else if (type === 'pollen') {
+          x = ((p.x + t * 0.012 * p.d * p.v * speed) % 1 + 1) % 1 * W - pan * 0.03;
+          x += Math.sin(t * 0.45 * p.v + p.p) * W * 0.015;
+          y = ((p.y + t * 0.008 * p.v * speed) % 1 + 1) % 1 * H;
+          y += Math.sin(t * 0.6 * p.v + p.p) * H * 0.018;
+          var rp = baseSize * p.r * p.z * (0.55 + env.baseScale * 0.3);
+          a = opacity * (0.35 + 0.45 * Math.max(0, Math.sin(t * 0.9 * p.v + p.p)));
+          if (a > 0.03) {
+            glow(ctx, x, y, rp * 3, color, a * 0.35);
+            ell(ctx, x, y, rp, rp * 0.8, rgba(color2, a));
+          }
+        } else if (type === 'sparkles') {
+          x = p.x * W - pan * 0.04;
+          y = p.y * H;
+          var tw = Math.max(0, Math.sin(t * (0.8 + p.v) * speed + p.p));
+          a = opacity * tw;
+          if (a > 0.05) {
+            var rs = baseSize * p.r * p.z * (1 + 1.6 * tw);
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(t * 0.2 * p.d + p.p);
+            ctx.fillStyle = rgba(color, a);
+            ctx.beginPath();
+            ctx.moveTo(0, -rs * 2.2);
+            ctx.quadraticCurveTo(rs * 0.25, -rs * 0.25, rs * 2.2, 0);
+            ctx.quadraticCurveTo(rs * 0.25, rs * 0.25, 0, rs * 2.2);
+            ctx.quadraticCurveTo(-rs * 0.25, rs * 0.25, -rs * 2.2, 0);
+            ctx.quadraticCurveTo(-rs * 0.25, -rs * 0.25, 0, -rs * 2.2);
+            ctx.fill();
+            ctx.restore();
+          }
         }
       }
       ctx.restore();

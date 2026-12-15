@@ -852,6 +852,65 @@
     ctx.fillRect(0, 0, W, H);
   }
 
+  function drawFinale(ctx, env, p) {
+    var W = env.W, H = env.H, t = env.t;
+    var alpha = Math.min(1, p * 8, (1 - p) * 8);
+    if (alpha <= 0) return;
+    var x = -W * 0.14 + p * W * 1.28;
+    var y = H * (0.19 + 0.04 * p) + Math.sin(p * Math.PI * 2) * H * 0.018;
+    var w = Math.max(54, W * 0.052);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    for (var i = 0; i < 16; i++) {
+      var q = i / 16;
+      var sx = x - w * (1.1 + q * 5.2);
+      var sy = y + w * 0.1 - q * w * 0.45 + Math.sin(q * 9 + t * 1.5) * 5;
+      SC.draw.glow(ctx, sx, sy, w * (0.3 - q * 0.12), '#ffe08a', (1 - q) * 0.55);
+      ell(ctx, sx, sy, Math.max(1.2, w * 0.035 * (1 - q)), Math.max(1.2, w * 0.035 * (1 - q)), '#fff3c4');
+    }
+    for (var r = 0; r < 3; r++) {
+      var rx = x + w * (0.6 + r * 0.62);
+      var ry = y - w * 0.02 + Math.sin(t * 4 + r) * w * 0.05 - r * w * 0.05;
+      ctx.save();
+      ctx.translate(rx, ry);
+      var bodyColor = r === 1 ? '#8f5a3a' : '#7a4b33';
+      ell(ctx, 0, -w * 0.05, w * 0.22, w * 0.08, bodyColor);
+      ell(ctx, w * 0.22, -w * 0.16, w * 0.09, w * 0.07, bodyColor);
+      ctx.strokeStyle = '#5a3a28';
+      ctx.lineWidth = Math.max(1.5, w * 0.02);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.22, -w * 0.21);
+      ctx.lineTo(w * 0.15, -w * 0.34);
+      ctx.moveTo(w * 0.18, -w * 0.28);
+      ctx.lineTo(w * 0.26, -w * 0.34);
+      ctx.moveTo(w * 0.25, -w * 0.21);
+      ctx.lineTo(w * 0.32, -w * 0.33);
+      for (var k = 0; k < 4; k++) {
+        var lx = -w * 0.15 + (k % 2) * w * 0.26 + (k > 1 ? w * 0.18 : 0);
+        var swing = Math.sin(t * 7 + k + r) * w * 0.08;
+        ctx.moveTo(lx, -w * 0.02);
+        ctx.quadraticCurveTo(lx + swing * 0.5, w * 0.13, lx + swing, w * 0.28);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(x - w * 0.12, y - w * 0.1);
+    ell(ctx, 0, -w * 0.18, w * 0.14, w * 0.14, '#f4c9a8');
+    ell(ctx, 0, -w * 0.02, w * 0.18, w * 0.16, '#c9483a');
+    ell(ctx, 0, -w * 0.31, w * 0.15, w * 0.07, '#f4f4f4');
+    ell(ctx, 0, -w * 0.37, w * 0.18, w * 0.05, '#c9483a');
+    ell(ctx, w * 0.07, -w * 0.35, w * 0.04, w * 0.04, '#fff8ea');
+    ell(ctx, 0, -w * 0.14, w * 0.11, w * 0.05, '#f4f4f4');
+    ctx.restore();
+    ctx.save();
+    ctx.translate(x - w * 0.12, y + w * 0.02);
+    drawSleigh(ctx, 0, 0, w, t);
+    ctx.restore();
+    ctx.restore();
+  }
+
   SC.registerScene({
     id: 'noel',
     name: 'Noël',
@@ -877,6 +936,12 @@
       { type: 'motes', count: 18, seed: 602, color: '#ffe6a8', size: 2.2, opacity: 0.55, speed: 0.7 },
       { type: 'fireflies', count: 10, seed: 603, color: '#ffd36a', size: 2.2, opacity: 0.65, speed: 0.6 }
     ],
+    finale: {
+      at: 0.8,
+      duration: 7,
+      toast: "Le Père Noël traverse le ciel avec son traîneau !",
+      draw: drawFinale
+    },
     animals: SC.noelAnimals || []
   });
 })(window.SC);
