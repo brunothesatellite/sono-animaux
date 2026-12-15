@@ -93,7 +93,7 @@
     var hudA = $('hudA');
     if (hudA) hudA.title = capWord(plural) + ' rencontr' + (fem ? 'ées' : 'és');
     var lead = $('lead');
-    if (lead) lead.textContent = "Plus la classe est calme, plus les " + plural + " osent sortir de leur cachette et s'installer autour de toi.";
+    if (lead) lead.textContent = "Plus on est calme, plus les " + plural + " osent sortir de leur cachette et s'installer autour de toi.";
     var albumTitle = $('albumTitle');
     if (albumTitle) albumTitle.textContent = "L'album des " + plural;
     var introLead = $('albumIntroLead');

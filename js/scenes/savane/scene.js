@@ -755,7 +755,7 @@
   SC.registerScene({
     id: 'savane',
     name: 'Savane',
-    tagline: "Cinq plans de profondeur, baobabs, termitières, rochers, tronc creux et point d'eau : les animaux sortent de derrière le décor quand la classe se calme.",
+    tagline: "Cinq plans de profondeur, baobabs, termitières, rochers, tronc creux et point d'eau : les animaux sortent de derrière le décor quand le calme s'installe.",
     rows: [
       { y: 0.695, scale: 0.50, panK: 0.008 },
       { y: 0.735, scale: 0.64, panK: 0.012 },

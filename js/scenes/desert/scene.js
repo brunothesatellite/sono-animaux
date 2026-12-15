@@ -928,7 +928,7 @@
   SC.registerScene({
     id: 'desert',
     name: 'Désert',
-    tagline: "Dunes dorées, rochers rouges, cactus et terriers : les animaux du désert sortent de derrière le décor quand la classe se calme.",
+    tagline: "Dunes dorées, rochers rouges, cactus et terriers : les animaux du désert sortent de derrière le décor quand le calme s'installe.",
     rows: [
       { y: 0.70, scale: 0.50, panK: 0.009 },
       { y: 0.765, scale: 0.66, panK: 0.015 },

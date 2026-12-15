@@ -1,6 +1,6 @@
-# Sono-animaux — Le safari du calme
+# Sono-animaux - Les mondes du calme
 
-**Sono-animaux** est un jeu pédagogique pour la classe (et la maison) qui transforme le calme en aventure : plus les enfants sont silencieux, plus les animaux sortent de leur cachette et viennent s'installer dans le décor. Dès que le bruit monte, un message bienveillant apparaît — « Chhhut ! Trop de bruit » — et les animaux retournent se cacher.
+**Sono-animaux** est un jeu pour la maison comme pour la classe qui transforme le calme en aventure : plus on est calme, plus les animaux sortent de leur cachette et viennent s'installer dans le décor. Dès que le bruit monte, un message bienveillant apparaît — « Chhhut ! Trop de bruit » — et les animaux retournent se cacher.
 
 Le jeu mesure uniquement le **volume sonore**. Rien n'est enregistré, rien n'est envoyé sur Internet : tout fonctionne directement dans le navigateur, et la progression (album des animaux) est conservée dans le stockage local de l'appareil.
 
@@ -88,7 +88,7 @@ Bon à savoir :
 
 ## Utilisation du sonomètre USB
 
-Sono-animaux peut utiliser un **sonomètre USB Bitan / SKU001** branché sur l'ordinateur, à la place du micro. C'est la source de mesure la plus fiable en classe, car elle mesure le niveau sonore réel de la pièce sans dépendre du micro de l'ordinateur.
+Sono-animaux peut utiliser un **sonomètre USB Bitan / SKU001** branché sur l'ordinateur, à la place du micro. C'est la source de mesure la plus fiable à la maison comme en classe, car elle mesure le niveau sonore réel de la pièce sans dépendre du micro de l'ordinateur.
 
 ### Prérequis
 
@@ -111,7 +111,7 @@ Le sonomètre et le micro ne fonctionnent pas en même temps : connecter le sono
 - Au démarrage, le jeu **calibre automatiquement le silence de la pièce** : la première mesure du sonomètre sert de référence de fond, puis cette référence s'ajuste doucement au bruit de fond ambiant.
 - Le bruit affiché est l'**écart par rapport à ce silence de référence**, converti sur une échelle de 0 à 100, puis lissé pour éviter les à-coups.
 - Le repère rouge de la barre correspond à la **limite de bruit** choisie (curseur *Limite* ou *Bruit autorisé*). Tant que la barre reste à gauche du repère, les animaux sortent ; si elle le dépasse, ils se cachent.
-- Si l'atmosphère de la salle change (fenêtre ouverte, ventilateur, classe plus agitée), cliquer sur **Réglages → Remesurer le silence de la pièce**, rester au calme quelques secondes, et la nouvelle référence est prise en compte.
+- Si l'atmosphère de la pièce change (fenêtre ouverte, ventilateur, pièce plus agitée), cliquer sur **Réglages → Remesurer le silence de la pièce**, rester au calme quelques secondes, et la nouvelle référence est prise en compte.
 
 ### En cas de problème
 

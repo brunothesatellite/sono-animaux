@@ -102,7 +102,7 @@
     {
       id: 'santa', name: 'Père Noël', rarity: 'epic', size: 142, draw: D.santa,
       desc: "Manteau rouge, grande barbe blanche et sac plein de jouets : il salue de la main en riant doucement.",
-      where: "près du traîneau, derrière les cadeaux", fact: "Sa hotte déborde de paquets pour toute la classe.",
+      where: "près du traîneau, derrière les cadeaux", fact: "Sa hotte déborde de paquets pour tous les enfants sages.",
       x: 0.46, hideX: 0.54, row: 2, dir: -1
     },
     {

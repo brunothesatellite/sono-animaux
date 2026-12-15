@@ -995,7 +995,7 @@
     name: 'Halloween',
     castLabel: 'créatures',
     castOne: 'créature',
-    tagline: "Manoir rigolo, citrouilles souriantes, chaudron à bulles et arbres tordus : les petites créatures d'Halloween sortent quand la classe se calme.",
+    tagline: "Manoir rigolo, citrouilles souriantes, chaudron à bulles et arbres tordus : les petites créatures d'Halloween sortent quand le calme s'installe.",
     night: true,
     rows: [
       { y: 0.70, scale: 0.50, panK: 0.009 },

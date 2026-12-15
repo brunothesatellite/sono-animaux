@@ -802,7 +802,7 @@
   SC.registerScene({
     id: 'prehistoire',
     name: 'Préhistoire',
-    tagline: "Vallée volcanique et lagon tiède : dinosaures, ptérosaures et reptiles marins sortent quand la classe se calme.",
+    tagline: "Vallée volcanique et lagon tiède : dinosaures, ptérosaures et reptiles marins sortent quand le calme s'installe.",
     shadows: true,
     rows: [
       { y: 0.70, scale: 0.50, panK: 0.009 },
