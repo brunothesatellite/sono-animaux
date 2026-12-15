@@ -138,11 +138,11 @@
     ell(ctx, -48, -60 + bob, 4, 8, dark);
 
     var leg = function (x, shade) {
-      rr(ctx, x - 5.5, -62, 11, 62, 5, shade ? '#d99e3f' : base);
+      rr(ctx, x - 5.5, -88, 11, 88, 5, shade ? '#d99e3f' : base);
       rr(ctx, x - 5.5, -10, 11, 10, 4, shade ? '#c68c33' : '#d99e3f');
       ell(ctx, x, -7, 5.5, 4, '#7d5a2e');
-      ell(ctx, x - 1, -46, 3, 4, dark);
-      ell(ctx, x + 2, -30, 2.5, 3.5, dark);
+      ell(ctx, x - 1, -56, 3, 4, dark);
+      ell(ctx, x + 2, -36, 2.5, 3.5, dark);
     };
     leg(-22, true);
     leg(-10, false);

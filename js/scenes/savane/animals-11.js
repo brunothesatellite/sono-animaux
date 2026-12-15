@@ -77,13 +77,13 @@
     ctx.lineWidth = 4.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-2, -58 + bob);
+    ctx.moveTo(-2, -80 + bob);
     ctx.lineTo(-2, -2);
     ctx.moveTo(-2, -2);
     ctx.lineTo(-11, 0);
     ctx.moveTo(-2, -2);
     ctx.lineTo(6, 0);
-    ctx.moveTo(8, -58 + bob);
+    ctx.moveTo(8, -80 + bob);
     ctx.lineTo(9, -2);
     ctx.moveTo(9, -2);
     ctx.lineTo(0, 0);
@@ -91,8 +91,8 @@
     ctx.lineTo(18, 0);
     ctx.stroke();
 
-    ell(ctx, -6, -52 + bob, 11, 14, dark);
-    ell(ctx, 6, -52 + bob, 11, 14, dark);
+    ell(ctx, -6, -60 + bob, 12, 15, dark);
+    ell(ctx, 6, -60 + bob, 12, 15, dark);
     ell(ctx, -34, -66 + bob, 22, 8, greyD, 0.55);
     ell(ctx, -48, -56 + bob, 9, 4, '#3b3c3e', 0.55);
 

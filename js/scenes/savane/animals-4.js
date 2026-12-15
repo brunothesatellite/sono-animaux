@@ -84,14 +84,28 @@
     ctx.closePath();
     ctx.fill();
 
-    ctx.save();
-    ctx.translate(24, -78 + bob);
-    ctx.rotate(-0.55);
-    ell(ctx, 0, 0, 9, 24, tan);
-    ell(ctx, 3, -6, 5, 16, belly);
-    ctx.restore();
+    // Cou épais qui relie le corps à la tête
+    ctx.strokeStyle = tan;
+    ctx.lineWidth = 17;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(16, -76 + bob);
+    ctx.quadraticCurveTo(30, -86 + bob, 40, -94 + bob);
+    ctx.stroke();
+    ctx.strokeStyle = belly;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(24, -75 + bob);
+    ctx.quadraticCurveTo(34, -84 + bob, 42, -90 + bob);
+    ctx.stroke();
+    ctx.strokeStyle = tanD;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(12, -84 + bob);
+    ctx.quadraticCurveTo(22, -92 + bob, 32, -100 + bob);
+    ctx.stroke();
 
-    var hx = 46, hy = -100 + bob;
+    var hx = 45, hy = -98 + bob;
     ell(ctx, hx, hy, 14, 10, tan, 0.04);
     ell(ctx, hx + 9, hy + 3, 7, 5.5, belly);
     ell(ctx, hx + 14, hy + 2, 2, 1.6, '#3b2a1c');

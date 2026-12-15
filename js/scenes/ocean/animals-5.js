@@ -162,92 +162,143 @@
   };
 
   SC.draw.whale = function (ctx, t, mood) {
-    var wag = Math.sin(t * 1.6 + 0.2) * 0.12 * mood;
-    var fin = Math.sin(t * 2.0) * 0.1 * mood;
-    var spout = (t * 0.7) % 1;
-    var blue = '#3f5f82', blueD = '#2f4a6a', blueL = '#7f9fbe', belly = '#d9e4ec', groove = '#9fb2c4', dark = '#1f3048';
+    var wag = Math.sin(t * 1.4 + 0.2) * 0.10 * mood;
+    var fin = Math.sin(t * 1.8) * 0.08 * mood;
+    var spout = (t * 0.45) % 1;
+    var blue = '#3f5f82', blueD = '#2f4a6a', blueL = '#7f9fbe', belly = '#d9e4ec', bellyD = '#b9cbd8', groove = '#8fa6b8', dark = '#1f3048';
 
-    // Grande queue
+    // Nageoire caudale (fanons) derrière le pédoncule
     ctx.save();
-    ctx.translate(-58, -44);
+    ctx.translate(-62, -42);
     ctx.rotate(wag);
     ctx.fillStyle = blueD;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-26, -34, -50, -32);
-    ctx.quadraticCurveTo(-32, -6, -38, 4);
-    ctx.quadraticCurveTo(-22, 28, -44, 34);
-    ctx.quadraticCurveTo(-18, 20, 0, 0);
+    ctx.moveTo(4, 2);
+    ctx.quadraticCurveTo(-14, -26, -40, -34);
+    ctx.quadraticCurveTo(-34, -16, -50, -10);
+    ctx.quadraticCurveTo(-28, -4, -16, 0);
+    ctx.quadraticCurveTo(-28, 4, -50, 10);
+    ctx.quadraticCurveTo(-34, 16, -40, 34);
+    ctx.quadraticCurveTo(-14, 26, 4, 2);
     ctx.closePath();
     ctx.fill();
-    ell(ctx, -20, -4, 17, 4.4, blue, 0.45);
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    ctx.quadraticCurveTo(-20, -18, -38, -28);
+    ctx.quadraticCurveTo(-24, -10, -18, 0);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
-    // Petite dorsale
+    // Petite dorsale recourbée
     ctx.fillStyle = blueD;
     ctx.beginPath();
-    ctx.moveTo(-30, -56);
-    ctx.quadraticCurveTo(-22, -68 + fin * 10, -12, -56);
+    ctx.moveTo(-22, -70);
+    ctx.quadraticCurveTo(-12, -88 + fin * 8, -2, -74);
+    ctx.quadraticCurveTo(-12, -78, -22, -70);
     ctx.closePath();
     ctx.fill();
 
-    // Longue nageoire pectorale blanche
+    // Silhouette allongée : pédoncule fin à gauche, tête massive à droite
+    var bodyGrad = ctx.createLinearGradient(0, -88, 0, -10);
+    bodyGrad.addColorStop(0, blueL);
+    bodyGrad.addColorStop(0.42, blue);
+    bodyGrad.addColorStop(1, blueD);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-70, -42);
+    ctx.quadraticCurveTo(-46, -64, -6, -76);
+    ctx.quadraticCurveTo(34, -86, 66, -72);
+    ctx.quadraticCurveTo(90, -60, 92, -42);
+    ctx.quadraticCurveTo(92, -24, 70, -18);
+    ctx.quadraticCurveTo(42, -10, 18, -18);
+    ctx.quadraticCurveTo(-18, -24, -42, -26);
+    ctx.quadraticCurveTo(-58, -28, -70, -42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ventre clair
+    ctx.fillStyle = belly;
+    ctx.beginPath();
+    ctx.moveTo(-66, -40);
+    ctx.quadraticCurveTo(-30, -26, 20, -18);
+    ctx.quadraticCurveTo(50, -12, 78, -24);
+    ctx.quadraticCurveTo(88, -34, 86, -42);
+    ctx.quadraticCurveTo(60, -34, 30, -32);
+    ctx.quadraticCurveTo(-10, -34, -44, -38);
+    ctx.closePath();
+    ctx.fill();
+
+    // Plis de gorge (sillons ventraux)
+    ctx.strokeStyle = 'rgba(110,135,155,.55)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (var g = 0; g < 5; g++) {
+      ctx.beginPath();
+      ctx.moveTo(26 + g * 9, -27);
+      ctx.quadraticCurveTo(32 + g * 9, -23, 27 + g * 9, -17 + g * 1.2);
+      ctx.stroke();
+    }
+
+    // Grande nageoire pectorale blanche, caractéristique de la baleine à bosse
     ctx.save();
-    ctx.translate(14, -30);
-    ctx.rotate(0.35 + fin);
-    ell(ctx, 30, 0, 42, 9, belly, 0.08);
-    ell(ctx, 26, 2, 32, 5.4, '#bfd0dc', 0.08);
-    for (var p = 0; p < 4; p++) {
-      ell(ctx, 18 + p * 12, 2, 2, 3.2, groove);
+    ctx.translate(18, -34);
+    ctx.rotate(-0.35 + fin);
+    ctx.fillStyle = belly;
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.quadraticCurveTo(-22, 0, -46, 16);
+    ctx.quadraticCurveTo(-34, 24, -8, 12);
+    ctx.quadraticCurveTo(4, 4, 0, -7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = bellyD;
+    ctx.beginPath();
+    ctx.moveTo(-6, -2);
+    ctx.quadraticCurveTo(-24, 4, -42, 16);
+    ctx.quadraticCurveTo(-28, 20, -10, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = groove;
+    ctx.lineWidth = 1.8;
+    for (var p = 0; p < 3; p++) {
+      ctx.beginPath();
+      ctx.moveTo(-14 - p * 8, 8 + p * 1.5);
+      ctx.lineTo(-22 - p * 8, 13 + p * 1.5);
+      ctx.stroke();
     }
     ctx.restore();
 
-    // Corps massif
-    ell(ctx, -2, -46, 66, 32, blue);
-    ell(ctx, -4, -38, 56, 20, belly);
-    ell(ctx, -10, -60, 50, 17, blueL);
-    // Gorge plis
-    ctx.strokeStyle = 'rgba(110,135,155,.55)';
-    ctx.lineWidth = 2;
-    for (var g = 0; g < 5; g++) {
-      ctx.beginPath();
-      ctx.moveTo(10 + g * 8, -28);
-      ctx.quadraticCurveTo(14 + g * 8, -22, 10 + g * 8, -16);
-      ctx.stroke();
-    }
-    // Petits tubercules sur la tete
-    var bumps = [[56, -48], [62, -40], [48, -52], [68, -34], [40, -40]];
+    // Tubercules sur le dessus du museau
+    var bumps = [[62, -62], [70, -56], [76, -49], [80, -41], [54, -66]];
     for (var b = 0; b < bumps.length; b++) {
-      ell(ctx, bumps[b][0], bumps[b][1], 2.2, 2, 'rgba(230,240,250,.4)');
+      ell(ctx, bumps[b][0], bumps[b][1], 2.2, 1.8, 'rgba(230,240,250,.45)');
     }
-
-    // Tete
-    var hx = 54, hy = -46;
-    ell(ctx, hx, hy, 24, 20, blue);
-    ell(ctx, hx + 4, hy + 5, 18, 13, belly);
-    ell(ctx, hx + 20, hy, 6, 5, blueD);
-    // Grand sourire
+    // Oeil près de la commissure
+    ell(ctx, 58, -48, 3.4, 3.4, '#f7f4ec');
+    ell(ctx, 59, -48, 1.9, 2.1, dark);
+    ell(ctx, 58.5, -49, 0.7, 0.7, '#fff');
+    // Ligne de bouche discrète
     ctx.strokeStyle = dark;
     ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(hx + 6, hy + 8);
-    ctx.quadraticCurveTo(hx + 22, hy + 15, hx + 34, hy + 5);
+    ctx.moveTo(88, -36);
+    ctx.quadraticCurveTo(74, -30, 52, -34);
     ctx.stroke();
-    // Oeil
-    eye(ctx, hx + 10, hy - 5, 4.2);
-    ell(ctx, hx + 10.8, hy - 6, 1.1, 1.1, '#fff');
-    ell(ctx, hx + 4, hy + 5, 5, 2.8, 'rgba(220,150,170,.22)');
+    ell(ctx, 56, -40, 4, 2.2, 'rgba(220,150,170,.25)');
 
-    // Event et souffle (petites bulles qui montent)
-    ell(ctx, 34, -73, 6, 3, blueD);
-    for (var s = 0; s < 5; s++) {
-      var k = ((spout + s * 0.17) % 1);
-      var bx = 34 + Math.sin(s * 1.7 + t) * 10 * k;
-      var by = -76 - k * 46;
-      ell(ctx, bx, by, 3.2 - k * 1.2, 3.2 - k * 1.2, 'rgba(225,248,255,' + (0.65 * (1 - k)).toFixed(2) + ')');
+    // Event et souffle
+    ell(ctx, 42, -77, 6.5, 2.6, blueD);
+    for (var s = 0; s < 6; s++) {
+      var k = ((spout + s * 0.16) % 1);
+      var bx = 42 + Math.sin(s * 1.7 + t) * 10 * k;
+      var by = -80 - k * 46;
+      var br = 3.4 - k * 1.2;
+      ell(ctx, bx, by, br, br, 'rgba(225,248,255,' + (0.65 * (1 - k)).toFixed(2) + ')');
     }
-    ell(ctx, -10, -66, 24, 3, 'rgba(230,244,255,.25)', -0.05);
+    ell(ctx, -6, -68, 36, 4, 'rgba(230,244,255,.22)', -0.08);
   };
 
   SC.draw.stingray = function (ctx, t, mood) {
