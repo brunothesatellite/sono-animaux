@@ -60,10 +60,10 @@ Chaque rangée possède dans `rowCover` des **éléments occultants** (herbes, b
 
 Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) sont en place dans le moteur. Chaque nouveau décor peut s'appuyer dessus :
 
-- **Champs de scène** (`SC.registerScene`) : `aquatic: true` (pas d'ombre par défaut, rayons/caustiques/bulles automatiques), `dark: true`, `night: true` (nuit forcée pour ce décor), `shadows` (défaut `false` si aquatic/dark), `particles` (une config ou un tableau), `perchSpots: [{ x, y }]` (fractions de l'écran), `ambience` (nom du preset sonore, défaut = id du décor). `rowCover` est optionnel.
+- **Champs de scène** (`SC.registerScene`) : `aquatic: true` (pas d'ombre par défaut, rayons/caustiques/bulles automatiques), `dark: true`, `night: true` (nuit forcée pour ce décor), `shadows` (défaut `false` si aquatic/dark), `particles` (une config ou un tableau), `perchSpots: [{ x, y }]` (fractions de l'écran), `ambience` (nom du preset sonore, défaut = id du décor), `castLabel` / `castOne` (libellé des habitants pour le HUD et l'album, ex. `'créatures'` / `'créature'` ; par défaut `animaux` / `animal`). `rowCover` est optionnel.
 - **`env` transmis à `backdrop` / `foreground` / `rowCover`** : `{ W, H, t, baseScale, panX, night, dark, aquatic }` ; `night` tient compte du Mode Nuit utilisateur **et** de `scene.night`.
 - **Champs animal** :
-  - `motion: 'ground'` (défaut), `'swim'`, `'fly'`, `'burrow'`, `'climb'`.
+  - `motion: 'ground'` (défaut), `'swim'`, `'fly'`, `'burrow'`, `'climb'`, `'float'` (flottement vertical lent, `air`, `floatSpeed`, `floatBob`, `floatSway`, `floatScale`).
   - `ground` : `hideX` (glissement horizontal depuis derrière un occultant).
   - `burrow` : sortie verticale sans glissement ; `burrowX` (fraction X du trou, défaut `x`), `hideY` (fraction H de la ligne de sol, défaut `row.y`). Dessiner le monticule/trou dans `rowCover`.
   - `swim` : flottement sinusoïdal, pas de clip au sol ; `hideX`, `swimScale`, `swimSpeed`, `swimBob`, `swimWander`, `swimTilt`.
@@ -73,7 +73,7 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
   - `where` et `fact` : textes de la fiche enrichie (« Où le voir » + petit fait), affichés dans la fiche au clic et dans l'album.
 - **Helpers de dessin (`SC.draw`)** : `waterRays(ctx, env, t, opts)`, `caustics`, `bubbles`, `kelp(ctx, x, baseY, h, t, phase, color)`, `aurora(ctx, env, t, opts)`, `glow(ctx, x, y, r, color, alpha)`, `particles(ctx, env, t, configs)`.
 - **Particules** (`scene.particles` ou `SC.draw.particles`) : `{ type, count, seed, color, color2, size, speed, opacity, when: 'night' | 'day' }` avec `fireflies`, `snow`, `sand`, `plankton`, `embers`, `petals`, `leaves`, `motes`.
-- **Ambiance sonore procédurale** (`js/ambience.js`) : presets `savane`, `ferme`, `foret`, `lac`, `desert`, `jungle`, `banquise`, `ocean`, `abysses` (alias `profondeurs`), `noel`, à base de bruit filtré et d'oscillateurs Web Audio, sans fichier audio.
+- **Ambiance sonore procédurale** (`js/ambience.js`) : presets `savane`, `ferme`, `foret`, `lac`, `desert`, `jungle`, `banquise`, `ocean`, `abysses` (alias `profondeurs`), `noel`, `halloween`, à base de bruit filtré et d'oscillateurs Web Audio, sans fichier audio.
 
 ---
 
@@ -503,7 +503,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 - Occultants par rangée : citrouilles sculptées souriantes (jack-o'-lantern), bottes de foin, barrières en bois tordu, tombes rigolotes aux épitaphes douces (« Ci-gît Grelon, il adorait les bonbons »), tronc creux, buissons de ronces, chaudron, caisses de citrouilles, épouvantail, piliers de pierre moussue.
 - Premier plan : branches sombres et feuilles d'automne dans les coins, citrouilles souriantes, toiles d'araignées avec petites araignées rigolotes, lanternes chaudes, feu follet, brume basse.
 - Interactif : chaudron qui fait des bulles colorées, vieux chêne creux, balai de sorcière, épouvantail, manoir.
-- Moteur / rendu : `night = true`, `particles: [leaves, embers, fireflies]` (feuilles mortes, braises/lanternes, feux follets), `glow` orange/jaune sur citrouilles et fenêtres, violet doux sur le manoir ; preset d'ambiance `halloween` (vent d'automne doux, grésillements de bougie, hululement très feutré) à ajouter dans `ambience.js`. Prévoir éventuellement un libellé `scene.castLabel = 'créatures'` pour le HUD et l'album (« Créatures rencontrées »), et un mode `float` (flottement vertical lent) pour les fantômes, ou réutiliser `swim`/`fly`.
+- Moteur / rendu : `night = true`, `particles: [leaves, embers, fireflies]` (feuilles mortes, braises/lanternes, feux follets), `glow` orange/jaune sur citrouilles et fenêtres, violet doux sur le manoir ; preset d'ambiance `halloween` (vent d'automne doux, grésillements de bougie, hululement très feutré) présent dans `ambience.js`. Le libellé `scene.castLabel = 'créatures'` / `scene.castOne = 'créature'` est géré par le moteur pour le HUD et l'album (« Créatures rencontrées »), et le mode `float` (flottement vertical lent) est disponible pour les fantômes et le feu follet.
 
 **Créatures (à la place des animaux)**
 
@@ -550,7 +550,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 8 | Grandes profondeurs (21) | `dark`, `glow` | 2 | à faire |
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
 | 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
-| 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | à faire |
+| 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | ✅ fait |
 
 Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
 

@@ -175,6 +175,13 @@
       tone(ac, a, { type: 'triangle', freq: 73.4, gain: 0.014, tremolo: { rate: 0.07, depth: 0.006 } });
       tone(ac, a, { type: 'sine', freq: 1174.66, gain: 0.007, tremolo: { rate: 0.25, depth: 0.006 } });
       tone(ac, a, { type: 'sine', freq: 1567.98, gain: 0.005, tremolo: { rate: 0.18, depth: 0.004 } });
+    },
+    halloween: function (ac, a) {
+      noise(ac, a, { kind: 'pink', filter: 'lowpass', freq: 360, gain: 0.14, lfo: { rate: 0.07, depth: 0.06 } });
+      noise(ac, a, { kind: 'white', filter: 'bandpass', freq: 1350, q: 1.4, gain: 0.022, lfo: { rate: 0.21, depth: 0.014 } });
+      tone(ac, a, { type: 'triangle', freq: 98, gain: 0.014, tremolo: { rate: 0.08, depth: 0.007 } });
+      tone(ac, a, { type: 'sine', freq: 523.25, gain: 0.005, tremolo: { rate: 1.7, depth: 0.004 } });
+      tone(ac, a, { type: 'sine', freq: 659.25, gain: 0.004, tremolo: { rate: 1.3, depth: 0.003 } });
     }
   };
   builders.profondeurs = builders.abysses;

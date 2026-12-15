@@ -71,6 +71,40 @@
     saved.scene = id;
     persist();
     buildRuntimeAnimals();
+    updateCastLabels();
+  }
+
+  function castPlural() {
+    return state.scene && state.scene.castLabel ? state.scene.castLabel : 'animaux';
+  }
+
+  function castOne() {
+    return state.scene && state.scene.castOne ? state.scene.castOne : 'animal';
+  }
+
+  function capWord(s) {
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  }
+
+  function updateCastLabels() {
+    var plural = castPlural();
+    var one = castOne();
+    var fem = plural === 'créatures' || one === 'créature';
+    var hudA = $('hudA');
+    if (hudA) hudA.title = capWord(plural) + ' rencontr' + (fem ? 'ées' : 'és');
+    var lead = $('lead');
+    if (lead) lead.textContent = "Plus la classe est calme, plus les " + plural + " osent sortir de leur cachette et s'installer autour de toi.";
+    var albumTitle = $('albumTitle');
+    if (albumTitle) albumTitle.textContent = "L'album des " + plural;
+    var introLead = $('albumIntroLead');
+    if (introLead) introLead.textContent = 'Chaque ' + one + ' découvert' + (fem ? 'e' : '') + ' rejoint ton album pour toujours.';
+    var btn = $('btnAlbum0');
+    if (btn) {
+      var albumTotal = SC.animals.length;
+      btn.textContent = saved.album.length
+        ? "Voir l'album des " + plural + ' (' + saved.album.length + '/' + albumTotal + ')'
+        : "Voir l'album des " + plural;
+    }
   }
 
   function buildRuntimeAnimals() {
@@ -567,6 +601,28 @@
       return;
     }
 
+    if (motion === 'float') {
+      var tFloat = t0;
+      var scaleFloat = L.scale * (d.floatScale || 1) * pop;
+      var baseYFloat = typeof d.air === 'number' ? H * d.air : L.y - d.size * 0.12 * L.scale;
+      var hideFloatX = typeof d.hideX === 'number' ? layoutX(d.hideX, row) : L.x - face * d.size * 0.8 * L.scale;
+      var floatX = hideFloatX + (L.x - hideFloatX) * sm;
+      var floatBob = Math.sin(tFloat * (d.floatSpeed || 1.3)) * d.size * (d.floatBob !== undefined ? d.floatBob : 0.06) * L.scale;
+      var floatSway = Math.sin(tFloat * 0.7 + 0.5) * (d.floatSway !== undefined ? d.floatSway : 0.04);
+      var floatY = baseYFloat + floatBob;
+      animalGlow(d, floatX, floatY - d.size * 0.45 * scaleFloat, scaleFloat, alpha, state.t, an.phase);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(floatX, floatY);
+      ctx.rotate(floatSway * face);
+      ctx.scale(scaleFloat * face, scaleFloat);
+      ctx.lineJoin = 'round';
+      d.draw(ctx, tFloat, mood);
+      ctx.restore();
+      an.box = { x: floatX - bw / 2, y: floatY - bh, w: bw, h: bh, cx: floatX, top: floatY - bh };
+      return;
+    }
+
     var walking = em > 0.03 && em < 0.97;
     var step = walking ? Math.sin(em * 24) : 0;
     var bounce = walking ? Math.abs(step) * d.size * 0.02 * L.scale : 0;
@@ -976,7 +1032,7 @@
         pill.className = 'pill ' + d.rarity;
         pill.textContent = RARITY[d.rarity] || RARITY.common;
         var small = document.createElement('small');
-        small.textContent = unlocked ? d.desc : 'Reste calme pour le rencontrer dans ce décor.';
+        small.textContent = unlocked ? d.desc : 'Reste calme pour faire sa rencontre dans ce décor.';
 
         card.append(cv, b, pill, small);
         if (unlocked && d.where) {
@@ -1133,8 +1189,8 @@
     var albumTotal = SC.animals.length;
     $('albumCount').textContent = saved.album.length + ' / ' + albumTotal;
     $('btnAlbum0').textContent = saved.album.length
-      ? "Voir l'album des animaux (" + saved.album.length + '/' + albumTotal + ')'
-      : "Voir l'album des animaux";
+      ? "Voir l'album des " + castPlural() + ' (' + saved.album.length + '/' + albumTotal + ')'
+      : "Voir l'album des " + castPlural();
   }
 
   function popHud() {
@@ -1298,6 +1354,7 @@
   }
 
   function openAlbum() {
+    updateCastLabels();
     buildAlbum();
     showSheet('album');
   }

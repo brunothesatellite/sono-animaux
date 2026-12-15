@@ -90,6 +90,8 @@
     def.particles = def.particles || null;
     def.perchSpots = Array.isArray(def.perchSpots) ? def.perchSpots : [];
     def.ambience = def.ambience || def.id;
+    def.castLabel = def.castLabel || null;
+    def.castOne = def.castOne || null;
     def.animals = def.animals || [];
 
     def.animals.forEach(function (a) {
