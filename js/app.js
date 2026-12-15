@@ -50,6 +50,9 @@
     sim: !!saved.settings.sim,
     simValue: 6,
     mic: 'off',
+    meter: 'off',
+    meterLabel: '',
+    meterDb: null,
     elapsed: 0,
     duration: 300,
     calmSeconds: 0,
@@ -103,6 +106,7 @@
   var timeBuf = null;
   var baselineDb = null;
   var ambienceNodes = null;
+  var meterSession = null;
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -175,8 +179,19 @@
     });
   }
 
+  function stopMic() {
+    if (micStream) {
+      try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    }
+    micStream = null;
+    analyser = null;
+    timeBuf = null;
+    if (state.mic === 'on' || state.mic === 'pending') state.mic = 'off';
+  }
+
   async function enableMic() {
     if (state.mic === 'on' || state.mic === 'pending') return;
+    if (state.meter === 'on' || state.meter === 'pending') await disconnectMeter(true);
     state.mic = 'pending';
     updateMicUI();
     try {
@@ -184,6 +199,11 @@
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
+      if (state.meter === 'on' || state.meter === 'pending') {
+        stopMic();
+        updateMicUI();
+        return;
+      }
       var ac = ensureAudio();
       if (!ac) throw new Error('no audio context');
       await ac.resume().catch(function () {});
@@ -213,6 +233,12 @@
     var raw;
     if (state.sim) {
       raw = state.simValue;
+    } else if (state.meter === 'on' && state.meterDb !== null) {
+      var dbMeter = state.meterDb;
+      if (baselineDb === null) baselineDb = dbMeter;
+      else if (dbMeter < baselineDb) baselineDb += (dbMeter - baselineDb) * 0.35;
+      else baselineDb += (dbMeter - baselineDb) * 0.012;
+      raw = clamp((dbMeter - baselineDb) * 2.6 + 6, 0, 100);
     } else if (state.mic === 'on' && analyser && timeBuf) {
       analyser.getFloatTimeDomainData(timeBuf);
       var sum = 0;
@@ -228,6 +254,103 @@
     }
     var k = raw > state.noise ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 5);
     state.noise += (raw - state.noise) * k;
+  }
+
+  // ---------- Sonomètre USB ----------
+  function readMeterDb(record) {
+    if (!record || !isFinite(record.value)) return;
+    state.meterDb = record.value;
+  }
+
+  async function connectMeter() {
+    if (state.meter === 'on' || state.meter === 'pending') return;
+    if (!window.Sonometer || !window.Sonometer.supported()) {
+      state.meter = 'error';
+      updateMicUI();
+      toast('Navigateur non compatible : utilisez Chrome ou Edge sur ordinateur');
+      return;
+    }
+    state.meter = 'pending';
+    updateMicUI();
+    try {
+      stopMic();
+      if (!meterSession) {
+        meterSession = window.Sonometer.create({
+          interval: 250,
+          onMeasurement: readMeterDb,
+          onStatus: function (status, message) {
+            if (status === 'disconnected') onMeterLost(message);
+          }
+        });
+      }
+      await meterSession.connect();
+      state.meter = 'on';
+      state.meterLabel = (meterSession.transport && meterSession.transport.label) || 'Sonomètre USB';
+      state.meterDb = null;
+      baselineDb = null;
+      state.sim = false;
+      saved.settings.sim = false;
+      persist();
+      updateMicUI();
+      toast('Sonomètre connecté : ' + state.meterLabel);
+      if (state.mode === 'playing') updateMeters();
+    } catch (err) {
+      var code = err && err.code;
+      state.meter = code === 'cancelled' ? 'off' : 'error';
+      state.meterLabel = '';
+      if (meterSession) {
+        try { await meterSession.disconnect(); } catch (e) {}
+      }
+      updateMicUI();
+      if (code === 'cancelled') toast('Aucun sonomètre sélectionné');
+      else if (code === 'unsupported') toast('Navigateur non compatible : Chrome ou Edge requis');
+      else toast('Sonomètre indisponible : ' + String((err && err.message) || err));
+    }
+  }
+
+  async function disconnectMeter(silent) {
+    if (state.meter !== 'on' && state.meter !== 'pending') return;
+    var wasOn = state.meter === 'on';
+    state.meter = 'off';
+    state.meterLabel = '';
+    state.meterDb = null;
+    if (meterSession) {
+      try { await meterSession.disconnect(); } catch (e) {}
+    }
+    updateMicUI();
+    if (!silent && wasOn) {
+      if (state.mode === 'playing' && !state.sim && state.mic !== 'on') {
+        state.sim = true;
+        saved.settings.sim = true;
+        persist();
+        updateMicUI();
+        toast('Sonomètre déconnecté : bruit simulé activé');
+      } else {
+        toast('Sonomètre déconnecté');
+      }
+    }
+  }
+
+  function onMeterLost(message) {
+    if (state.meter === 'off') return;
+    state.meter = 'off';
+    state.meterLabel = '';
+    state.meterDb = null;
+    updateMicUI();
+    if (state.mode === 'playing' && !state.sim && state.mic !== 'on') {
+      state.sim = true;
+      saved.settings.sim = true;
+      persist();
+      updateMicUI();
+      toast('Sonomètre déconnecté : bruit simulé activé');
+    } else {
+      toast('Sonomètre déconnecté' + (message ? ' : ' + message : ''));
+    }
+  }
+
+  function toggleMeter() {
+    if (state.meter === 'on' || state.meter === 'pending') disconnectMeter(false);
+    else connectMeter();
   }
 
   // ---------- Rendu ----------
@@ -577,7 +700,7 @@
     $('simIn').value = state.simValue;
     ensureAudio();
     startAmbience();
-    if (!state.sim && state.mic !== 'on') enableMic();
+    if (!state.sim && state.mic !== 'on' && state.meter !== 'on' && state.meter !== 'pending') enableMic();
     updateMicUI();
     updateMeters();
     updateHudCounts();
@@ -868,7 +991,7 @@
 
   function updateMicUI() {
     var btn = $('btnMic');
-    if (state.mic === 'on') {
+    if (state.mic === 'on' || state.meter === 'on' || state.meter === 'pending') {
       btn.hidden = true;
     } else {
       btn.hidden = false;
@@ -876,13 +999,59 @@
     }
     $('simBox').hidden = !state.sim;
     $('chkSim').checked = state.sim;
-    $('micNote').textContent = state.mic === 'on' && !state.sim
-      ? "Micro actif : le bruit est comparé au silence de la pièce. Rien n'est enregistré."
-      : (state.mic === 'error'
-        ? 'Le micro est inaccessible (permission refusée ou navigateur). Le bruit simulé prend le relais.'
-        : state.sim
-          ? 'Mode bruit simulé : utilisez le curseur pour faire varier le bruit.'
-          : "Le micro n'est pas encore activé. Tu peux jouer avec le bruit simulé.");
+    if (state.meter === 'on' && !state.sim && state.mic !== 'on') {
+      $('micNote').textContent = "Sonomètre USB actif : le bruit est comparé au silence de la pièce.";
+    } else if (state.mic === 'on' && !state.sim) {
+      $('micNote').textContent = "Micro actif : le bruit est comparé au silence de la pièce. Rien n'est enregistré.";
+    } else if (state.mic === 'error') {
+      $('micNote').textContent = 'Le micro est inaccessible (permission refusée ou navigateur). Le bruit simulé prend le relais.';
+    } else if (state.sim) {
+      $('micNote').textContent = 'Mode bruit simulé : utilisez le curseur pour faire varier le bruit.';
+    } else {
+      $('micNote').textContent = "Le micro n'est pas encore activé. Tu peux jouer avec le bruit simulé.";
+    }
+    updateMeterUI();
+  }
+
+  function updateMeterUI() {
+    var supported = !!(window.Sonometer && window.Sonometer.supported());
+    var barBtn = $('btnMeter');
+    var startBtn = $('btnMeter0');
+    var setBtn = $('btnMeter2');
+    var note = '';
+    if (state.meter === 'on') {
+      note = 'Sonomètre connecté' + (state.meterLabel ? ' (' + state.meterLabel + ')' : '') + ' : le bruit est comparé au silence de la pièce.';
+    } else if (state.meter === 'pending') {
+      note = 'Connexion au sonomètre… Sélectionnez-le si le navigateur le demande.';
+    } else if (!supported) {
+      note = "Ce navigateur ne gère pas l'USB (WebHID/WebUSB). Utilisez Chrome ou Edge sur ordinateur.";
+    } else if (state.meter === 'error') {
+      note = 'Sonomètre indisponible. Utilisez le micro ou le bruit simulé.';
+    } else {
+      note = 'Branchez le sonomètre USB puis cliquez sur Connecter (Chrome ou Edge).';
+    }
+    if (barBtn) {
+      barBtn.textContent = state.meter === 'pending' ? 'Connexion…' : 'Sonomètre';
+      barBtn.classList.toggle('on', state.meter === 'on');
+      barBtn.classList.toggle('pending', state.meter === 'pending');
+      barBtn.title = state.meter === 'on' ? 'Sonomètre connecté (cliquer pour déconnecter)' : 'Connecter le sonomètre USB';
+      barBtn.disabled = !supported && state.meter !== 'on';
+    }
+    [startBtn, setBtn].forEach(function (b) {
+      if (!b) return;
+      b.textContent = state.meter === 'pending'
+        ? 'Recherche…'
+        : state.meter === 'on'
+          ? 'Déconnecter le sonomètre'
+          : 'Connecter le sonomètre';
+      b.classList.toggle('on', state.meter === 'on');
+      b.classList.toggle('pending', state.meter === 'pending');
+      b.disabled = (!supported && state.meter !== 'on') || state.meter === 'pending';
+    });
+    var note0 = $('meterNote0');
+    var note2 = $('meterNote');
+    if (note0) note0.textContent = note;
+    if (note2) note2.textContent = note;
   }
 
   function setLook(val) {
@@ -985,6 +1154,12 @@
     showSheet('settings');
   }
 
+  window.addEventListener('pagehide', function () {
+    if (meterSession) {
+      try { meterSession.disconnect(); } catch (e) {}
+    }
+  });
+
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
       var el = document.documentElement;
@@ -1062,10 +1237,16 @@
     });
 
     $('btnCal').addEventListener('click', function () {
-      baselineDb = null;
-      toast(state.mic === 'on' && !state.sim
-        ? 'Calibrage relancé : restez au calme quelques secondes'
-        : 'Active le micro pour recalibrer le silence');
+      if (state.sim) {
+        toast('Désactive le bruit simulé pour recalibrer le silence');
+        return;
+      }
+      if ((state.meter === 'on' || state.mic === 'on')) {
+        baselineDb = null;
+        toast('Calibrage relancé : restez au calme quelques secondes');
+      } else {
+        toast('Active le micro ou le sonomètre pour recalibrer le silence');
+      }
     });
 
     $('btnGo').addEventListener('click', startSession);
@@ -1078,6 +1259,9 @@
       endSession();
     });
     $('btnMic').addEventListener('click', enableMic);
+    $('btnMeter').addEventListener('click', toggleMeter);
+    $('btnMeter0').addEventListener('click', toggleMeter);
+    $('btnMeter2').addEventListener('click', toggleMeter);
     $('btnAlbum').addEventListener('click', openAlbum);
     $('btnSet').addEventListener('click', openSettings);
     $('btnLook').addEventListener('click', function () { setLook(state.night ? 'day' : 'night'); });
