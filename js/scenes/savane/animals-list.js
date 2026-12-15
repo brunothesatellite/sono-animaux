@@ -12,12 +12,15 @@
     {
       id: 'pintade', name: 'Pintade', rarity: 'common', size: 64, draw: D.pintade,
       desc: "Petite gallinacée perchée sur ses pattes fines, elle picore le sol en lançant des petits cris.",
-      x: 0.19, hideX: 0.125, row: 0, dir: 1
+      x: 0.19, hideX: 0.125, row: 0, dir: 1,
+      wing: { x: 0, y: -32, span: 24, color: '#5a6470' }
     },
     {
       id: 'weaver', name: 'Tisserin', rarity: 'common', size: 60, draw: D.weaver,
       desc: "Il tresse des nids suspendus en forme de goutte et sautille sans cesse de branche en branche.",
-      x: 0.08, hideX: 0.03, row: 0, dir: 1
+      x: 0.08, hideX: 0.03, row: 0, dir: 1,
+      motion: 'fly', air: 0.57, flyStyle: 'flutter', flyScale: 1.25,
+      wing: { x: 0, y: -26, span: 24, color: '#e8b437' }
     },
     {
       id: 'zebre', name: 'Zèbre', rarity: 'common', size: 135, draw: D.zebre,
@@ -57,7 +60,8 @@
     {
       id: 'flamingo', name: 'Flamant rose', rarity: 'common', size: 150, draw: D.flamingo,
       desc: "Il se tient souvent sur une patte au bord de l'eau, tout rose dans la lumière dorée.",
-      x: 0.565, hideX: 0.505, row: 3, dir: 1
+      x: 0.565, hideX: 0.505, row: 3, dir: 1,
+      wing: { x: -2, y: -58, span: 44, color: '#f9b3c4' }
     },
     {
       id: 'tortoise', name: 'Tortue léopard', rarity: 'common', size: 88, draw: D.tortoise,
@@ -72,7 +76,9 @@
     {
       id: 'hornbill', name: 'Calao à bec rouge', rarity: 'common', size: 112, draw: D.hornbill,
       desc: "Son grand bec rouge et jaune orne sa tête. Il aime observer la savane perché bien droit.",
-      x: 0.82, hideX: 0.885, row: 1, dir: -1
+      x: 0.82, hideX: 0.885, row: 1, dir: -1,
+      motion: 'fly', air: 0.47, flyStyle: 'wave', flyScale: 1.2,
+      wing: { x: -2, y: -46, span: 38, color: '#3b3532' }
     },
     {
       id: 'porcupine', name: 'Porc-épic', rarity: 'common', size: 92, draw: D.porcupine,
@@ -82,7 +88,8 @@
     {
       id: 'heron', name: 'Héron', rarity: 'common', size: 162, draw: D.heron,
       desc: "Immobile au bord du point d'eau, il guette les poissons de son long bec jaune.",
-      x: 0.86, hideX: 0.90, row: 3, dir: -1
+      x: 0.86, hideX: 0.90, row: 3, dir: -1,
+      wing: { x: 0, y: -84, span: 44, color: '#b9c6cc' }
     },
     {
       id: 'lion', name: 'Lion', rarity: 'rare', size: 120, draw: D.lion,
@@ -127,32 +134,40 @@
     {
       id: 'marabou', name: 'Marabout', rarity: 'rare', size: 170, draw: D.marabou,
       desc: "Grand échassier au long bec, il monte la garde près du point d'eau en silence.",
-      x: 0.695, hideX: 0.755, row: 1, dir: -1
+      x: 0.695, hideX: 0.755, row: 1, dir: -1,
+      wing: { x: 0, y: -86, span: 52, color: '#3b3836' }
     },
     {
       id: 'eagle', name: 'Aigle pêcheur', rarity: 'rare', size: 115, draw: D.eagle,
       desc: "Perché au-dessus de l'eau, il plonge d'un coup d'aile pour attraper un poisson.",
-      x: 0.60, hideX: 0.66, row: 0, dir: -1
+      x: 0.60, hideX: 0.66, row: 0, dir: -1,
+      motion: 'fly', air: 0.33, flyStyle: 'soar', flyScale: 1.3,
+      wing: { x: 0, y: -50, span: 48, color: '#5a3f2a', tip: '#f4efe4' }
     },
     {
       id: 'secretary', name: 'Serpentaire', rarity: 'rare', size: 160, draw: D.secretary,
       desc: "Grand rapace aux longues pattes, il parcourt les herbes hautes à la recherche des serpents.",
-      x: 0.075, hideX: 0.02, row: 2, dir: 1
+      x: 0.075, hideX: 0.02, row: 2, dir: 1,
+      wing: { x: 0, y: -92, span: 50, color: '#8a8e91' }
     },
     {
       id: 'crane', name: 'Grue couronnée', rarity: 'rare', size: 168, draw: D.crane,
       desc: "Sa couronne de plumes dorées la rend unique. Elle danse et sautille pour attirer les siens.",
-      x: 0.75, hideX: 0.81, row: 0, dir: -1
+      x: 0.75, hideX: 0.81, row: 0, dir: -1,
+      wing: { x: 0, y: -92, span: 54, color: '#a9adb0' }
     },
     {
       id: 'autruche', name: 'Autruche', rarity: 'epic', size: 172, draw: D.autruche,
       desc: "Elle ne vole pas, mais court plus vite qu'un cheval. Sa curiosité est légendaire.",
-      x: 0.565, hideX: 0.625, row: 1, dir: -1
+      x: 0.565, hideX: 0.625, row: 1, dir: -1,
+      wing: { x: 0, y: -84, span: 46, color: '#514744' }
     },
     {
       id: 'vautour', name: 'Vautour', rarity: 'epic', size: 118, draw: D.vautour,
       desc: "Perché bien droit, il attend son tour en silence. Sa patience est infinie.",
-      x: 0.885, hideX: 0.94, row: 0, dir: -1
+      x: 0.885, hideX: 0.94, row: 0, dir: -1,
+      motion: 'fly', air: 0.27, flyStyle: 'soar', flyScale: 1.25,
+      wing: { x: 0, y: -52, span: 46, color: '#3b322b' }
     },
     {
       id: 'buffle', name: 'Buffle', rarity: 'epic', size: 145, draw: D.buffle,

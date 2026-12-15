@@ -65,6 +65,20 @@
     });
   })();
 
+  var stars = (function () {
+    var r = SC.rng(121);
+    return Array.from({ length: 72 }, function () {
+      return { x: r(), y: r() * 0.6, s: 0.6 + r() * 1.5, p: r() * 6.28, v: 0.5 + r() * 1.8 };
+    });
+  })();
+
+  var fireflies = (function () {
+    var r = SC.rng(131);
+    return Array.from({ length: 18 }, function () {
+      return { x: r(), y: 0.58 + r() * 0.36, s: 0.6 + r(), p: r() * 6.28, v: 0.4 + r() * 0.8 };
+    });
+  })();
+
   function hillLayer(ctx, W, H, base, amp, color, seed, x0) {
     ctx.beginPath();
     ctx.moveTo(x0, H);
@@ -407,6 +421,9 @@
     ell(ctx, wx, wy, rx * 0.88, ry * 0.8, '#a3ccd9');
     ell(ctx, wx - rx * 0.25, wy - ry * 0.2, rx * 0.42, ry * 0.3, 'rgba(255,255,255,.5)');
     ell(ctx, wx + rx * 0.3, wy + ry * 0.15, rx * 0.22, ry * 0.18, 'rgba(255,255,255,.35)');
+    if (env.night) {
+      ell(ctx, wx - rx * 0.2, wy - ry * 0.18, rx * 0.34, ry * 0.26, 'rgba(220,235,255,.45)');
+    }
 
     var sway = Math.sin(t * 1.3) * 4;
     ctx.strokeStyle = '#6f8a45';
@@ -587,49 +604,81 @@
   function backdrop(ctx, env, t) {
     var W = env.W, H = env.H;
     var px = env.panX || 0;
+    var night = !!env.night;
 
     var skyBottom = H * 0.72;
     var sky = ctx.createLinearGradient(0, 0, 0, skyBottom);
-    sky.addColorStop(0, '#63b0d8');
-    sky.addColorStop(0.5, '#b9dedc');
-    sky.addColorStop(0.82, '#f6e0aa');
-    sky.addColorStop(1, '#f9e9bf');
+    if (night) {
+      sky.addColorStop(0, '#081229');
+      sky.addColorStop(0.45, '#15234e');
+      sky.addColorStop(0.8, '#3a3668');
+      sky.addColorStop(1, '#6a4a74');
+    } else {
+      sky.addColorStop(0, '#63b0d8');
+      sky.addColorStop(0.5, '#b9dedc');
+      sky.addColorStop(0.82, '#f6e0aa');
+      sky.addColorStop(1, '#f9e9bf');
+    }
     ctx.fillStyle = sky;
     ctx.fillRect(-20, 0, W + 40, skyBottom);
 
     var sx = W * 0.78 - px * W * 0.003, sy = H * 0.19, sr = Math.min(W, H) * 0.075;
-    var sg = ctx.createRadialGradient(sx, sy, sr * 0.4, sx, sy, sr * 4);
-    sg.addColorStop(0, 'rgba(255,226,130,.75)');
-    sg.addColorStop(1, 'rgba(255,226,130,0)');
-    ctx.fillStyle = sg;
-    ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
-    ell(ctx, sx, sy, sr, sr, '#ffd66a');
-    ell(ctx, sx - sr * 0.25, sy - sr * 0.25, sr * 0.55, sr * 0.55, 'rgba(255,255,255,.25)');
+    if (night) {
+      for (var si = 0; si < stars.length; si++) {
+        var st = stars[si];
+        var tw = 0.45 + 0.45 * Math.sin(t * st.v + st.p);
+        var stx = ((st.x * W - px * W * 0.002) % W + W) % W;
+        ell(ctx, stx, st.y * H, st.s, st.s, 'rgba(236,242,255,' + tw.toFixed(2) + ')');
+      }
+      var mg = ctx.createRadialGradient(sx, sy, sr * 0.3, sx, sy, sr * 4);
+      mg.addColorStop(0, 'rgba(185,205,255,.32)');
+      mg.addColorStop(1, 'rgba(185,205,255,0)');
+      ctx.fillStyle = mg;
+      ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+      ell(ctx, sx, sy, sr * 0.78, sr * 0.78, '#f3edcf');
+      ell(ctx, sx - sr * 0.2, sy - sr * 0.12, sr * 0.16, sr * 0.14, 'rgba(196,190,166,.45)');
+      ell(ctx, sx + sr * 0.22, sy + sr * 0.24, sr * 0.11, sr * 0.1, 'rgba(196,190,166,.4)');
+      ell(ctx, sx + sr * 0.18, sy - sr * 0.32, sr * 0.07, sr * 0.06, 'rgba(196,190,166,.35)');
+    } else {
+      var sg = ctx.createRadialGradient(sx, sy, sr * 0.4, sx, sy, sr * 4);
+      sg.addColorStop(0, 'rgba(255,226,130,.75)');
+      sg.addColorStop(1, 'rgba(255,226,130,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+      ell(ctx, sx, sy, sr, sr, '#ffd66a');
+      ell(ctx, sx - sr * 0.25, sy - sr * 0.25, sr * 0.55, sr * 0.55, 'rgba(255,255,255,.25)');
+    }
 
     for (var i = 0; i < clouds.length; i++) {
       var c = clouds[i];
       var cx = (((c.x + t * c.v) % 1.3) - 0.15) * W - px * W * 0.003;
       var cy = c.y * H;
       var cs = c.s * Math.min(W, H) * 0.035;
-      var col = 'rgba(255,255,255,.72)';
+      var col = night ? 'rgba(190,205,235,.16)' : 'rgba(255,255,255,.72)';
       ell(ctx, cx, cy, cs * 2.1, cs * 0.8, col);
       ell(ctx, cx - cs * 0.9, cy + cs * 0.1, cs * 1.1, cs * 0.65, col);
       ell(ctx, cx + cs * 0.8, cy + cs * 0.12, cs * 1.3, cs * 0.7, col);
       ell(ctx, cx + cs * 0.1, cy - cs * 0.45, cs * 1.0, cs * 0.7, col);
     }
 
-    drawSkyBirds(ctx, env, t);
+    if (!night) drawSkyBirds(ctx, env, t);
 
     ctx.save();
     ctx.translate(-px * W * 0.004, 0);
-    hillLayer(ctx, W + 80, H, H * 0.68, H * 0.09, '#cfa76b', 0.4, -40);
-    hillLayer(ctx, W + 80, H, H * 0.68, H * 0.055, '#c19459', 2.1, -40);
+    hillLayer(ctx, W + 80, H, H * 0.68, H * 0.09, night ? '#2c2a4a' : '#cfa76b', 0.4, -40);
+    hillLayer(ctx, W + 80, H, H * 0.68, H * 0.055, night ? '#23213d' : '#c19459', 2.1, -40);
     ctx.restore();
 
     var gg = ctx.createLinearGradient(0, H * 0.66, 0, H);
-    gg.addColorStop(0, '#d9b06a');
-    gg.addColorStop(0.4, '#c99a55');
-    gg.addColorStop(1, '#b98546');
+    if (night) {
+      gg.addColorStop(0, '#6f6058');
+      gg.addColorStop(0.4, '#5c4f48');
+      gg.addColorStop(1, '#473c3a');
+    } else {
+      gg.addColorStop(0, '#d9b06a');
+      gg.addColorStop(0.4, '#c99a55');
+      gg.addColorStop(1, '#b98546');
+    }
     ctx.fillStyle = gg;
     ctx.fillRect(-20, H * 0.665, W + 40, H * 0.335);
 
@@ -669,11 +718,38 @@
     drawGrass(ctx, env, t, 0, 0.80);
   }
 
+  function drawFireflies(ctx, env, t) {
+    var W = env.W, H = env.H;
+    var px = env.panX || 0;
+    for (var i = 0; i < fireflies.length; i++) {
+      var f = fireflies[i];
+      var x = ((f.x + t * 0.004 * f.v + Math.sin(t * 0.3 * f.v + f.p) * 0.02) % 1) * W - px * W * 0.03;
+      x = ((x % W) + W) % W;
+      var y = f.y * H + Math.sin(t * 0.6 * f.v + f.p) * 16;
+      var a = 0.25 + 0.75 * Math.max(0, Math.sin(t * 1.4 * f.v + f.p));
+      if (a < 0.06) continue;
+      var r = 2.8 * f.s * (0.7 + env.baseScale * 0.3);
+      ell(ctx, x, y, r * 2.6, r * 2.6, 'rgba(240,230,120,' + (a * 0.16).toFixed(2) + ')');
+      ell(ctx, x, y, r, r, 'rgba(255,247,150,' + a.toFixed(2) + ')');
+    }
+  }
+
   function foreground(ctx, env, t) {
     drawGrass(ctx, env, t, 0.80, 1.01);
     drawTallGrass(ctx, env, t);
     drawForegroundFrame(ctx, env, t);
-    drawMotes(ctx, env, t);
+    if (env.night) {
+      var W = env.W, H = env.H;
+      var g = ctx.createLinearGradient(0, H * 0.16, 0, H);
+      g.addColorStop(0, 'rgba(8,14,42,0)');
+      g.addColorStop(0.42, 'rgba(8,14,42,.30)');
+      g.addColorStop(1, 'rgba(8,14,42,.52)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      drawFireflies(ctx, env, t);
+    } else {
+      drawMotes(ctx, env, t);
+    }
   }
 
   SC.registerScene({

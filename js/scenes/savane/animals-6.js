@@ -155,6 +155,7 @@
     var skinD = '#47633a';
     var belly = '#aeb57c';
     var dark = '#2f4427';
+    var jaw = Math.max(0, Math.sin(t * 0.48 + 1.8) - 0.86) / 0.14;
 
     ctx.fillStyle = skin;
     ctx.beginPath();
@@ -202,7 +203,16 @@
     ell(ctx, 54, -20 + bob, 22, 12, skin);
     rr(ctx, 62, -25 + bob, 54, 10, 5, skin);
     ell(ctx, 110, -23 + bob, 8, 6, skin);
-    rr(ctx, 64, -14 + bob, 46, 6, 3, belly);
+    if (jaw > 0.02) {
+      ell(ctx, 88, -13 + bob, 22, 3 + jaw * 8, '#3a2430');
+      ctx.save();
+      ctx.translate(64, -14 + bob);
+      ctx.rotate(jaw * 0.24);
+      rr(ctx, 0, 0, 46, 6, 3, belly);
+      ctx.restore();
+    } else {
+      rr(ctx, 64, -14 + bob, 46, 6, 3, belly);
+    }
 
     ctx.fillStyle = '#f5f0e2';
     for (var k = 0; k < 6; k++) {

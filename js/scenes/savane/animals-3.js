@@ -7,6 +7,7 @@
     var skin = '#918b84';
     var skinD = '#7c7670';
     var skinL = '#a39d95';
+    var scrape = Math.max(0, Math.sin(t * 0.62 + 0.5) - 0.86) / 0.14;
 
     ctx.strokeStyle = skinD;
     ctx.lineWidth = 5;
@@ -73,6 +74,13 @@
     ctx.stroke();
     ell(ctx, 68, -78 + bob, 5, 3, 'rgba(230,120,100,.2)');
     ell(ctx, -10, -100 + bob, 18, 8, 'rgba(255,255,255,.05)');
+    if (scrape > 0.02) {
+      for (var di = 0; di < 4; di++) {
+        var dxp = 14 - di * 10 - scrape * 16;
+        var dyp = -5 - di * 4 - Math.abs(Math.sin(t * 8 + di)) * 5;
+        ell(ctx, dxp, dyp + bob, 9 - di * 1.4, 5.5 - di * 0.7, 'rgba(196,166,116,' + (0.38 * scrape * (1 - di * 0.15)).toFixed(2) + ')');
+      }
+    }
   };
 
   SC.draw.hippopotame = function (ctx, t, mood) {
@@ -80,6 +88,7 @@
     var skin = '#8f86a2';
     var skinD = '#7d748f';
     var skinL = '#b3a7b8';
+    var yawn = Math.max(0, Math.sin(t * 0.5 + 0.6) - 0.85) / 0.15;
 
     ctx.strokeStyle = skinD;
     ctx.lineWidth = 4;
@@ -119,12 +128,19 @@
     ctx.strokeStyle = '#5e5670';
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(hx + 8, hy + 16);
-    ctx.quadraticCurveTo(hx + 22, hy + 24, hx + 40, hy + 12);
-    ctx.stroke();
-    ell(ctx, hx + 14, hy + 21, 3.5, 2.5, '#f7f1e3');
-    ell(ctx, hx + 30, hy + 19, 3.5, 2.5, '#f7f1e3');
+    if (yawn > 0.02) {
+      ell(ctx, hx + 22, hy + 15 + yawn * 5, 14 * yawn + 4, 10 * yawn + 2, '#4a2a3e');
+      ell(ctx, hx + 22, hy + 19 + yawn * 4, 9 * yawn, 5 * yawn, '#c96a7a');
+      ell(ctx, hx + 12, hy + 10 - yawn, 3.5, 3.2, '#f7f1e3');
+      ell(ctx, hx + 32, hy + 10 - yawn, 3.5, 3.2, '#f7f1e3');
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(hx + 8, hy + 16);
+      ctx.quadraticCurveTo(hx + 22, hy + 24, hx + 40, hy + 12);
+      ctx.stroke();
+      ell(ctx, hx + 14, hy + 21, 3.5, 2.5, '#f7f1e3');
+      ell(ctx, hx + 30, hy + 19, 3.5, 2.5, '#f7f1e3');
+    }
     ell(ctx, hx + 2, hy + 2, 5, 3.5, 'rgba(230,120,130,.25)');
   };
 

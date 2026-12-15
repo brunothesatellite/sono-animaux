@@ -13,7 +13,7 @@
     album: [],
     best: 0,
     scene: null,
-    settings: { limit: 26, speed: 1, sounds: true, sim: false }
+    settings: { limit: 26, speed: 1, sounds: true, sim: false, look: 'day' }
   };
   try {
     var rawSaved = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -43,6 +43,7 @@
     drawOrder: [],
     calm: 0,
     noise: 0,
+    night: saved.settings.look === 'night',
     limit: saved.settings.limit,
     speed: saved.settings.speed,
     sounds: saved.settings.sounds,
@@ -261,6 +262,29 @@
     };
   }
 
+  function drawWings(d, flap) {
+    var w = d.wing;
+    if (!w) return;
+    var s = w.span;
+    var up = Math.sin(flap);
+    ctx.save();
+    ctx.translate(w.x, w.y);
+    ctx.fillStyle = w.color;
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.42, -s * 0.16 - up * s * 0.28, s * 0.55, s * 0.2, -0.55 - up * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s * 0.34, -s * 0.18 - up * s * 0.24, s * 0.48, s * 0.18, 0.45 + up * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    if (w.tip) {
+      ctx.fillStyle = w.tip;
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.82, -s * 0.32 - up * s * 0.44, s * 0.2, s * 0.09, -0.8 - up * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawOneAnimal(an, preview) {
     var d = an.def;
     var L = animalLayout(d);
@@ -271,13 +295,49 @@
     var e = easeOut(em);
     var sm = em * em * (3 - 2 * em);
     var alpha = clamp(em * 2.4, 0, 1);
+    var pop = 0.9 + 0.1 * e;
+    var mood = preview ? 0.9 : clamp(0.35 + 0.65 * state.calm, 0, 1);
+    var bw = d.size * 0.9 * L.scale;
+    var bh = d.size * L.scale;
+
+    if (d.motion === 'fly') {
+      var t = state.t + an.phase;
+      var scale = L.scale * (d.flyScale || 1.2) * pop;
+      var enterX = L.x + (d.dir < 0 ? 1 : -1) * W * 0.18;
+      var driftX = 0;
+      if (d.flyStyle === 'soar') driftX = Math.cos(t * 0.32) * W * 0.05 * d.dir;
+      else if (d.flyStyle === 'flutter') driftX = Math.sin(t * 2.1) * d.size * 0.09 * L.scale;
+      else driftX = Math.sin(t * 0.6) * d.size * 0.22 * L.scale;
+      var drawX = enterX + (L.x + driftX - enterX) * sm;
+      var bobY = 0;
+      if (d.flyStyle === 'flutter') bobY = Math.sin(t * 5.5) * d.size * 0.035 * L.scale;
+      else if (d.flyStyle === 'wave') bobY = Math.sin(t * 2.2) * d.size * 0.16 * L.scale;
+      else bobY = Math.sin(t * 0.45) * H * 0.016;
+      var drawY = H * d.air + bobY + (1 - sm) * H * 0.05;
+      var flapRate = d.flyStyle === 'flutter' ? 16 : (d.flyStyle === 'soar' ? 2.8 : 7.5);
+      var flapAmp = d.flyStyle === 'soar' ? 0.55 : 1;
+      var bank = d.flyStyle === 'soar' ? Math.cos(t * 0.32) * 0.12 * d.dir : Math.sin(t * 0.9) * 0.05;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(drawX, drawY);
+      ctx.rotate(bank);
+      ctx.scale(scale * (d.dir < 0 ? -1 : 1), scale);
+      ctx.lineJoin = 'round';
+      drawWings(d, t * flapRate * flapAmp);
+      d.draw(ctx, t, mood);
+      ctx.restore();
+
+      an.box = { x: drawX - bw / 2, y: drawY - bh, w: bw, h: bh, cx: drawX, top: drawY - bh };
+      return;
+    }
+
     var walking = em > 0.03 && em < 0.97;
     var step = walking ? Math.sin(em * 24) : 0;
     var bounce = walking ? Math.abs(step) * d.size * 0.02 * L.scale : 0;
     var rise = (1 - em) * d.size * 0.8 * L.scale;
     var hideX = typeof d.hideX === 'number' ? layoutX(d.hideX, L.row) : L.x - d.dir * d.size * 0.6 * L.scale;
     var drawX = hideX + (L.x - hideX) * sm;
-    var pop = 0.9 + 0.1 * e;
 
     if (state.scene.shadows) {
       ctx.save();
@@ -299,18 +359,29 @@
     ctx.scale(L.scale * pop * (d.dir < 0 ? -1 : 1), L.scale * pop);
     if (walking) ctx.rotate(step * 0.022);
     ctx.lineJoin = 'round';
-    var mood = preview ? 0.9 : clamp(0.35 + 0.65 * state.calm, 0, 1);
+
+    var wingOpen = 0;
+    if (d.wing) {
+      var cyc = Math.sin((state.t + an.phase) * 0.55 + (an.idx % 5));
+      if (cyc > 0.84) wingOpen = (cyc - 0.84) / 0.16;
+      if (wingOpen > 0) {
+        ctx.save();
+        ctx.globalAlpha = alpha * Math.min(1, wingOpen * 1.6);
+        drawWings(d, (state.t + an.phase) * 12 * wingOpen);
+        ctx.restore();
+        ctx.translate(0, -Math.abs(Math.sin((state.t + an.phase) * 7)) * d.size * 0.028 * wingOpen);
+      }
+    }
+
     d.draw(ctx, state.t + an.phase, mood);
     ctx.restore();
 
-    var bw = d.size * 0.9 * L.scale;
-    var bh = d.size * L.scale;
     an.box = { x: L.x - bw / 2, y: L.y - bh, w: bw, h: bh, cx: L.x, top: L.y - bh };
   }
 
   function drawAnimals() {
     var preview = state.mode === 'idle';
-    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX };
+    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX, night: state.night };
     var rows = state.scene.rows;
     var order = [];
     for (var r = 0; r < rows.length; r++) {
@@ -330,7 +401,7 @@
       ctx.clearRect(0, 0, W, H);
       return;
     }
-    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX };
+    var env = { W: W, H: H, t: state.t, baseScale: baseScale, panX: state.panX, night: state.night };
     state.scene.backdrop(ctx, env, state.t);
     drawAnimals();
     state.scene.foreground(ctx, env, state.t);
@@ -703,7 +774,7 @@
     cv.height = h;
     c.clearRect(0, 0, w, h);
     var bs = Math.min(w / 1150, h / 740);
-    var env = { W: w, H: h, t: 0.6, baseScale: bs };
+    var env = { W: w, H: h, t: 0.6, baseScale: bs, night: state.night };
     sc.backdrop(c, env, 0.6);
     sc.foreground(c, env, 0.6);
   }
@@ -812,6 +883,18 @@
         : state.sim
           ? 'Mode bruit simulé : utilisez le curseur pour faire varier le bruit.'
           : "Le micro n'est pas encore activé. Tu peux jouer avec le bruit simulé.");
+  }
+
+  function setLook(val) {
+    state.night = val === 'night';
+    saved.settings.look = state.night ? 'night' : 'day';
+    persist();
+    document.querySelectorAll('#segLook button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String((b.dataset.val === 'night') === state.night));
+    });
+    var btn = $('btnLook');
+    if (btn) btn.textContent = state.night ? 'Jour' : 'Nuit';
+    if (state.mode === 'idle') buildScenePicker();
   }
 
   function updatePaceNote() {
@@ -944,6 +1027,8 @@
       persist();
       updatePaceNote();
     });
+    wireSeg('segLook', function (val) { setLook(val); });
+    setLook(state.night ? 'night' : 'day');
 
     document.querySelectorAll('#segSpeed button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.val) - state.speed) < 0.01));
@@ -995,6 +1080,7 @@
     $('btnMic').addEventListener('click', enableMic);
     $('btnAlbum').addEventListener('click', openAlbum);
     $('btnSet').addEventListener('click', openSettings);
+    $('btnLook').addEventListener('click', function () { setLook(state.night ? 'day' : 'night'); });
     $('btnFull').addEventListener('click', toggleFullscreen);
     $('btnEnd').addEventListener('click', endSession);
     $('btnAgain').addEventListener('click', startSession);

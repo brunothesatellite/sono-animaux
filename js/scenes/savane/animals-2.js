@@ -35,7 +35,7 @@
 
     ctx.save();
     ctx.translate(30, -122 + bob);
-    ctx.rotate(0.22 + Math.sin(t * 1.4) * 0.03 * mood);
+    ctx.rotate(0.22 + Math.sin(t * 1.4) * 0.03 * mood + Math.max(0, Math.sin(t * 0.7 + 2)) * 0.16 * mood);
     ell(ctx, 0, 0, 26, 32, skin);
     ell(ctx, 2, 0, 18, 24, skinL);
     ctx.restore();
@@ -76,6 +76,7 @@
     var furL = '#f1c979';
     var mane = '#8a4e22';
     var maneD = '#6d3b18';
+    var roar = Math.max(0, Math.sin(t * 0.55 + 1.1) - 0.86) / 0.14;
 
     ctx.strokeStyle = fur;
     ctx.lineWidth = 6;
@@ -121,6 +122,10 @@
     ctx.moveTo(hx + 17, hy + 10);
     ctx.quadraticCurveTo(hx + 21, hy + 14, hx + 25, hy + 10);
     ctx.stroke();
+    if (roar > 0.02) {
+      ell(ctx, hx + 16, hy + 12 + roar * 2, 5.5 * roar, 5 * roar, '#5b2a22');
+      ell(ctx, hx + 16, hy + 13 + roar * 2, 3 * roar, 3.2 * roar, '#d9756a');
+    }
     eye(ctx, hx - 2, hy - 4, 2.8);
     eye(ctx, hx + 11, hy - 4, 2.8);
     ctx.strokeStyle = 'rgba(90,60,40,.5)';
