@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sono-animaux — Le safari du calme</title>
+<meta name="description" content="Sono-animaux : plus la classe est calme, plus les animaux de la savane s'approchent. Le micro mesure seulement le volume sonore, rien n'est enregistré.">
+<meta name="theme-color" content="#d9b06a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23c65a2e'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23fff7e8'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23c65a2e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Décor animé de la savane"></canvas>
+
+<section class="card" id="start">
+  <header class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="56" height="56">
+        <circle cx="32" cy="32" r="30" fill="#f2b441"/>
+        <path d="M20 40c0-10 5-18 12-22 7 4 12 12 12 22" fill="none" stroke="#2c2015" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="32" cy="40" r="7" fill="#2c2015"/>
+        <path d="M10 24c3-5 7-8 12-10M54 24c-3-5-7-8-12-10" fill="none" stroke="#2c2015" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <div>
+      <h1>Sono<span>-animaux</span></h1>
+      <p class="tag">Le safari du calme</p>
+    </div>
+  </header>
+
+  <p class="lead">Plus la classe est calme, plus les animaux de la savane osent sortir de leur cachette et s'installer autour de toi.</p>
+
+  <div>
+    <div class="lbl">Décor</div>
+    <div class="seg pics" id="segScene"></div>
+    <p class="fine" id="sceneNote"></p>
+  </div>
+
+  <div>
+    <div class="lbl">Durée de la partie</div>
+    <div class="seg" id="segDur">
+      <button type="button" data-val="120">2 min</button>
+      <button type="button" data-val="300" aria-pressed="true">5 min</button>
+      <button type="button" data-val="600">10 min</button>
+      <button type="button" data-val="0">Illimité</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="lbl">Bruit autorisé</div>
+    <div class="seg" id="segGoal">
+      <button type="button" data-val="14">Très calme</button>
+      <button type="button" data-val="26" aria-pressed="true">Calme</button>
+      <button type="button" data-val="40">Modéré</button>
+      <button type="button" data-val="56">Tolérant</button>
+    </div>
+  </div>
+
+  <button type="button" class="go" id="btnGo">Commencer la partie</button>
+  <button type="button" class="linkbtn" id="btnAlbum0">Voir l'album des animaux</button>
+
+  <p class="fine">Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Sans micro, un curseur de bruit simulé prend le relais.</p>
+</section>
+
+<button type="button" id="menuBtn" hidden>Menu</button>
+
+<nav id="bar" hidden aria-label="Contrôles de la partie">
+  <button type="button" id="btnPause">Pause</button>
+  <label class="limw" for="lim1">
+    <span>Limite</span>
+    <span class="meter" id="meter1">
+      <i class="meter-fill"></i><b class="meter-mark"></b>
+      <input id="lim1" type="range" min="4" max="96" aria-label="Limite du bruit">
+    </span>
+  </label>
+  <button type="button" id="btnMic">Activer le micro</button>
+  <span id="simBox" hidden>
+    <label for="simIn">Bruit simulé</label>
+    <input id="simIn" type="range" min="0" max="100" value="6">
+  </span>
+  <button type="button" id="btnAlbum" class="ghost">Album</button>
+  <button type="button" id="btnSet" class="ghost">Réglages</button>
+  <button type="button" id="btnFull" class="ghost">Plein écran</button>
+  <button type="button" id="btnEnd" class="ghost">Terminer</button>
+</nav>
+
+<div id="hud" hidden>
+  <span class="hp" id="hudA" title="Animaux rencontrés">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="5" cy="11" rx="2.3" ry="3"/><ellipse cx="9.6" cy="6" rx="2.4" ry="3.2"/><ellipse cx="14.4" cy="6" rx="2.4" ry="3.2"/><ellipse cx="19" cy="11" rx="2.3" ry="3"/><path d="M12 11.5c-3.6 0-6.4 3.6-6.4 6.3 0 2.2 1.9 3.2 3.6 2.7 1-.3 1.8-.7 2.8-.7s1.8.4 2.8.7c1.7.5 3.6-.5 3.6-2.7 0-2.7-2.8-6.3-6.4-6.3z"/></svg>
+    <b id="hudN">0/10</b>
+  </span>
+  <span class="hp" id="hudC" title="Temps">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 2.2M9.5 2.5h5"/></svg>
+    <b id="hudT">5:00</b>
+  </span>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="info" role="status"></div>
+
+<div class="sheet" id="paused" hidden>
+  <div class="panel narrow">
+    <h2>Pause</h2>
+    <p>La partie est en pause. Les animaux t'attendent.</p>
+    <div class="row">
+      <button type="button" class="go" id="btnResume">Reprendre</button>
+      <button type="button" class="x" id="btnQuit">Quitter</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="album" hidden>
+  <div class="panel wide">
+    <header>
+      <h2>L'album des animaux</h2>
+      <button type="button" class="x" data-close>Fermer</button>
+    </header>
+    <p class="sub" id="albumIntro">Chaque animal découvert rejoint ton album pour toujours. <b id="albumCount">0/10</b></p>
+    <div class="albumGroups" id="albumGrid"></div>
+  </div>
+</div>
+
+<div class="sheet" id="settings" hidden>
+  <div class="panel medium">
+    <header>
+      <h2>Réglages</h2>
+      <button type="button" class="x" data-close>Fermer</button>
+    </header>
+
+    <div class="row">
+      <label for="lim2">Limite du bruit</label>
+      <span class="meter wide" id="meter2">
+        <i class="meter-fill"></i><b class="meter-mark"></b>
+        <input id="lim2" type="range" min="4" max="96" aria-label="Limite du bruit">
+      </span>
+    </div>
+    <div class="ends"><span>Silence complet</span><span>Très bruyant</span></div>
+    <p class="fine">La barre montre le bruit de la pièce en direct. Tant qu'elle reste à gauche du repère rouge, les animaux restent dehors et s'approchent.</p>
+
+    <div>
+      <div class="lbl">Réactivité des animaux</div>
+      <div class="seg" id="segSpeed">
+        <button type="button" data-val="0.75">Doux</button>
+        <button type="button" data-val="1" aria-pressed="true">Normal</button>
+        <button type="button" data-val="1.45">Rapide</button>
+      </div>
+    </div>
+
+    <label class="check"><input type="checkbox" id="chkSounds" checked> Sons d'ambiance et carillons</label>
+    <label class="check"><input type="checkbox" id="chkSim"> Utiliser le bruit simulé (sans micro)</label>
+
+    <div class="row">
+      <button type="button" class="x" id="btnCal">Remesurer le silence de la pièce</button>
+    </div>
+    <p class="fine" id="micNote"></p>
+  </div>
+</div>
+
+<div class="sheet" id="recap" hidden>
+  <div class="panel medium">
+    <header>
+      <h2>Le bilan de la partie</h2>
+    </header>
+    <div class="row recapTop">
+      <div class="big" id="recMin">0</div>
+      <div>
+        <p id="recTxt" class="recTxt"></p>
+        <p class="fine" id="recBest"></p>
+      </div>
+    </div>
+    <div class="chips" id="recapGrid"></div>
+    <p class="fine" id="recapNew"></p>
+    <div class="row">
+      <button type="button" class="go" id="btnAgain">Rejouer</button>
+      <button type="button" class="linkbtn" id="btnHome">Retour à l'accueil</button>
+      <button type="button" class="linkbtn" id="btnAlbum3">Ouvrir l'album</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/draw.js"></script>
+<!--
+  Pour ajouter un decor : creer js/scenes/<id>/ avec ses dessins d'animaux
+  puis un scene.js qui appelle SC.registerScene({...}), et inclure ses scripts ici.
+-->
+<script src="js/scenes/savane/animals-1.js"></script>
+<script src="js/scenes/savane/animals-2.js"></script>
+<script src="js/scenes/savane/animals-3.js"></script>
+<script src="js/scenes/savane/animals-4.js"></script>
+<script src="js/scenes/savane/animals-5.js"></script>
+<script src="js/scenes/savane/animals-6.js"></script>
+<script src="js/scenes/savane/animals-7.js"></script>
+<script src="js/scenes/savane/animals-list.js"></script>
+<script src="js/scenes/savane/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

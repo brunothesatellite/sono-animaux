@@ -1,0 +1,957 @@
+(function () {
+  'use strict';
+
+  var SC = window.SC;
+  var RARITY = SC.RARITY;
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = SC.clamp;
+  var easeOut = SC.easeOut;
+
+  // ---------- Persistance ----------
+  var KEY = 'sono-animaux.v1';
+  var saved = {
+    album: [],
+    best: 0,
+    scene: null,
+    settings: { limit: 26, speed: 1, sounds: true, sim: false }
+  };
+  try {
+    var rawSaved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if (Array.isArray(rawSaved.album)) {
+      saved.album = rawSaved.album.filter(function (k) { return !!SC.getAnimal(k); });
+    }
+    if (typeof rawSaved.best === 'number') saved.best = rawSaved.best;
+    if (typeof rawSaved.scene === 'string') saved.scene = rawSaved.scene;
+    if (rawSaved.settings) Object.assign(saved.settings, rawSaved.settings);
+  } catch (e) {}
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+  }
+
+  // ---------- Canvas & etat ----------
+  var canvas = $('scene');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = 1, baseScale = 1;
+
+  var state = {
+    mode: 'idle',
+    t: 0,
+    sceneId: null,
+    scene: null,
+    animals: [],
+    drawOrder: [],
+    calm: 0,
+    noise: 0,
+    limit: saved.settings.limit,
+    speed: saved.settings.speed,
+    sounds: saved.settings.sounds,
+    sim: !!saved.settings.sim,
+    simValue: 6,
+    mic: 'off',
+    elapsed: 0,
+    duration: 300,
+    calmSeconds: 0,
+    newDiscoveries: 0,
+    sessionFound: new Set(),
+    uiAcc: 0
+  };
+
+  function selectScene(id) {
+    if (!SC.isImplemented(id)) id = SC.sceneOrder[0];
+    state.sceneId = id;
+    state.scene = SC.scene(id);
+    saved.scene = id;
+    persist();
+    buildRuntimeAnimals();
+  }
+
+  function buildRuntimeAnimals() {
+    var list = state.scene ? state.scene.animals : [];
+    state.animals = list.map(function (def, i) {
+      return { def: def, emerge: 0, visible: false, notified: false, box: null, phase: i * 1.73 };
+    });
+    state.calm = 0;
+    state.noise = 0;
+    state.sessionFound = new Set();
+    state.calmSeconds = 0;
+    state.newDiscoveries = 0;
+    state.drawOrder = [];
+    if ($('hudN')) updateHudCounts();
+  }
+
+  // ---------- Son (Web Audio, tout est genere sur l'appareil) ----------
+  var audioCtx = null;
+  var analyser = null;
+  var micStream = null;
+  var timeBuf = null;
+  var baselineDb = null;
+  var ambienceNodes = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+    return audioCtx;
+  }
+
+  function startAmbience() {
+    var ac = ensureAudio();
+    if (!ac || !state.sounds || ambienceNodes) return;
+    var len = ac.sampleRate * 2;
+    var buf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = buf.getChannelData(0);
+    var last = 0;
+    for (var i = 0; i < len; i++) {
+      var white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      d[i] = last * 3.2;
+    }
+    var src = ac.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    var lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 420;
+    var g = ac.createGain();
+    g.gain.value = 0.0001;
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(ac.destination);
+    src.start();
+    g.gain.exponentialRampToValueAtTime(0.14, ac.currentTime + 2.5);
+    ambienceNodes = { src: src, gain: g };
+  }
+
+  function stopAmbience() {
+    if (!ambienceNodes) return;
+    try {
+      var ac = audioCtx;
+      var n = ambienceNodes;
+      ambienceNodes = null;
+      if (ac) {
+        n.gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
+        n.src.stop(ac.currentTime + 0.45);
+      }
+    } catch (e) { ambienceNodes = null; }
+  }
+
+  function chime() {
+    if (!state.sounds) return;
+    var ac = ensureAudio();
+    if (!ac) return;
+    var now = ac.currentTime;
+    [523.25, 659.25, 783.99].forEach(function (f, i) {
+      var o = ac.createOscillator();
+      var g = ac.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      var t0 = now + i * 0.11;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.85);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start(t0);
+      o.stop(t0 + 0.95);
+    });
+  }
+
+  async function enableMic() {
+    if (state.mic === 'on' || state.mic === 'pending') return;
+    state.mic = 'pending';
+    updateMicUI();
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      var ac = ensureAudio();
+      if (!ac) throw new Error('no audio context');
+      await ac.resume().catch(function () {});
+      var src = ac.createMediaStreamSource(micStream);
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0.55;
+      src.connect(analyser);
+      timeBuf = new Float32Array(analyser.fftSize);
+      baselineDb = null;
+      state.mic = 'on';
+      state.sim = false;
+      saved.settings.sim = false;
+      persist();
+      startAmbience();
+    } catch (err) {
+      state.mic = 'error';
+      state.sim = true;
+      saved.settings.sim = true;
+      persist();
+      toast('Micro indisponible : bruit simulé activé');
+    }
+    updateMicUI();
+  }
+
+  function readNoise(dt) {
+    var raw;
+    if (state.sim) {
+      raw = state.simValue;
+    } else if (state.mic === 'on' && analyser && timeBuf) {
+      analyser.getFloatTimeDomainData(timeBuf);
+      var sum = 0;
+      for (var i = 0; i < timeBuf.length; i++) sum += timeBuf[i] * timeBuf[i];
+      var rms = Math.sqrt(sum / timeBuf.length);
+      var db = 20 * Math.log10(rms + 1e-8);
+      if (baselineDb === null) baselineDb = db;
+      else if (db < baselineDb) baselineDb += (db - baselineDb) * 0.25;
+      else baselineDb += (db - baselineDb) * 0.0008;
+      raw = clamp((db - baselineDb) * 2.6 + 6, 0, 100);
+    } else {
+      raw = 3;
+    }
+    var k = raw > state.noise ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 5);
+    state.noise += (raw - state.noise) * k;
+  }
+
+  // ---------- Rendu ----------
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    baseScale = clamp(Math.min(W / 1150, H / 740), 0.62, 1.55);
+    if ($('bar') && !$('bar').hidden) placeBelowBar();
+  }
+
+  function animalLayout(def) {
+    var rows = state.scene.rows;
+    var row = rows[def.row] || rows[rows.length - 1];
+    return {
+      x: W * (0.05 + 0.9 * def.x),
+      y: H * row.y,
+      scale: baseScale * row.scale
+    };
+  }
+
+  function drawOneAnimal(an, preview) {
+    var d = an.def;
+    var L = animalLayout(d);
+    an.box = null;
+    var em = preview ? (d.threshold <= 0.25 ? 1 : 0) : an.emerge;
+    if (em <= 0.01) return;
+
+    var e = easeOut(em);
+    var alpha = clamp(em * 2.2, 0, 1);
+    var walking = e > 0.02 && e < 0.99;
+    var step = walking ? Math.sin(em * 26) : 0;
+    var bounce = walking ? Math.abs(step) * d.size * 0.018 * L.scale : 0;
+    var rise = (1 - e) * d.size * 0.55 * L.scale;
+    var slide = (1 - e) * d.size * 0.5 * L.scale * d.dir;
+    var pop = 0.9 + 0.1 * e;
+
+    if (state.scene.shadows) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.2 * e;
+      SC.ell(ctx, L.x, L.y + 2, d.size * 0.42 * L.scale * (0.6 + 0.4 * e), d.size * 0.09 * L.scale, '#3a2a16');
+      ctx.restore();
+    }
+
+    ctx.save();
+    var halfW = d.size * 1.6 * L.scale + Math.abs(slide);
+    var top = L.y - d.size * 2.1 * L.scale;
+    ctx.beginPath();
+    ctx.rect(L.x - halfW, top, halfW * 2, L.y - top + 2);
+    ctx.clip();
+    ctx.globalAlpha = alpha;
+    ctx.translate(L.x - slide, L.y + rise - bounce);
+    ctx.scale(L.scale * pop * (d.dir < 0 ? -1 : 1), L.scale * pop);
+    if (walking) ctx.rotate(step * 0.022);
+    ctx.lineJoin = 'round';
+    d.draw(ctx, state.t + an.phase, clamp(state.calm, 0, 1));
+    ctx.restore();
+
+    var bw = d.size * 0.9 * L.scale;
+    var bh = d.size * L.scale;
+    an.box = { x: L.x - bw / 2, y: L.y - bh, w: bw, h: bh, cx: L.x, top: L.y - bh };
+  }
+
+  function drawAnimals() {
+    var preview = state.mode === 'idle';
+    var env = { W: W, H: H, t: state.t, baseScale: baseScale };
+    var rows = state.scene.rows;
+    var order = [];
+    for (var r = 0; r < rows.length; r++) {
+      var group = state.animals.filter(function (an) { return an.def.row === r; });
+      group.sort(function (a, b) { return a.def.x - b.def.x; });
+      for (var i = 0; i < group.length; i++) {
+        order.push(group[i]);
+        drawOneAnimal(group[i], preview);
+      }
+      if (state.scene.rowCover) state.scene.rowCover(ctx, env, state.t, r, rows[r]);
+    }
+    state.drawOrder = order.map(function (an) { return { an: an }; });
+  }
+
+  function render() {
+    if (!state.scene) {
+      ctx.clearRect(0, 0, W, H);
+      return;
+    }
+    var env = { W: W, H: H, t: state.t, baseScale: baseScale };
+    state.scene.backdrop(ctx, env, state.t);
+    drawAnimals();
+    state.scene.foreground(ctx, env, state.t);
+  }
+
+  var toastTimer = 0;
+  var infoTimer = 0;
+
+  function toast(msg, ms) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('on'); }, ms || 2800);
+  }
+
+  function hideInfo() {
+    $('info').classList.remove('on');
+  }
+
+  // ---------- Boucle & logique de calme ----------
+  var lastTime = 0;
+
+  function update(dt) {
+    state.elapsed += dt;
+    readNoise(dt);
+    var quiet = state.noise < state.limit;
+    if (quiet) {
+      var margin = 1 - state.noise / Math.max(1, state.limit);
+      state.calm = clamp(state.calm + dt * (0.02 + 0.032 * margin) * state.speed, 0, 1);
+      state.calmSeconds += dt;
+    } else {
+      var excess = Math.min(2.5, (state.noise - state.limit) / 25);
+      state.calm = clamp(state.calm - dt * (0.09 + 0.17 * excess) * state.speed, 0, 1);
+    }
+    for (var i = 0; i < state.animals.length; i++) {
+      var an = state.animals[i];
+      var d = an.def;
+      var stay = Math.min(0.05, d.threshold * 0.5);
+      var want = state.calm > (an.visible ? d.threshold - stay : d.threshold);
+      an.visible = want;
+      an.emerge = clamp(an.emerge + (want ? 1 : -1) * dt * (want ? 0.5 : 1.5), 0, 1);
+      if (!an.notified && an.emerge >= 0.8) {
+        an.notified = true;
+        state.sessionFound.add(d.key);
+        updateHudCounts();
+        if (saved.album.indexOf(d.key) === -1) {
+          saved.album.push(d.key);
+          state.newDiscoveries++;
+          persist();
+          toast('Nouvelle rencontre : ' + d.name);
+          chime();
+          popHud();
+        }
+      } else if (an.notified && an.emerge <= 0.05) {
+        an.notified = false;
+      }
+    }
+    state.uiAcc += dt;
+    if (state.uiAcc >= 0.08) {
+      state.uiAcc = 0;
+      updateMeters();
+    }
+    if (state.duration > 0 && state.elapsed >= state.duration) endSession();
+  }
+
+  function frame(now) {
+    if (!lastTime) lastTime = now;
+    var dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    state.t += dt;
+    if (state.mode === 'playing') update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Deroulement d'une partie ----------
+  var bareTimer = 0;
+
+  function wakeUi() {
+    document.body.classList.remove('bare');
+    clearTimeout(bareTimer);
+    if (state.mode === 'playing') {
+      bareTimer = setTimeout(function () {
+        if (state.mode === 'playing') document.body.classList.add('bare');
+      }, 9000);
+    }
+  }
+
+  function resetSession() {
+    state.calm = 0;
+    state.noise = 0;
+    state.calmSeconds = 0;
+    state.newDiscoveries = 0;
+    state.elapsed = 0;
+    state.sessionFound = new Set();
+    state.uiAcc = 0;
+    state.animals.forEach(function (an) {
+      an.emerge = 0;
+      an.visible = false;
+      an.notified = false;
+      an.box = null;
+    });
+    hideInfo();
+  }
+
+  function startSession() {
+    stopAllSheets();
+    hideInfo();
+    resetSession();
+    state.mode = 'playing';
+    lastTime = 0;
+    document.body.classList.remove('idle', 'paused', 'bare');
+    document.body.classList.add('playing');
+    $('start').hidden = true;
+    $('bar').hidden = false;
+    $('hud').hidden = false;
+    $('simIn').value = state.simValue;
+    ensureAudio();
+    startAmbience();
+    if (!state.sim && state.mic !== 'on') enableMic();
+    updateMicUI();
+    updateMeters();
+    updateHudCounts();
+    wakeUi();
+  }
+
+  function pauseSession() {
+    if (state.mode !== 'playing') return;
+    state.mode = 'paused';
+    clearTimeout(bareTimer);
+    document.body.classList.remove('bare');
+    document.body.classList.add('paused');
+    $('paused').hidden = false;
+  }
+
+  function resumeSession() {
+    if (state.mode !== 'paused') return;
+    $('paused').hidden = true;
+    document.body.classList.remove('paused');
+    state.mode = 'playing';
+    lastTime = 0;
+    ensureAudio();
+    wakeUi();
+  }
+
+  function endSession() {
+    if (state.mode === 'recap') return;
+    state.mode = 'recap';
+    stopAmbience();
+    clearTimeout(bareTimer);
+    hideInfo();
+    document.body.classList.remove('playing', 'paused', 'bare');
+    document.body.classList.add('idle');
+    $('bar').hidden = true;
+    $('hud').hidden = true;
+    $('paused').hidden = true;
+    if (state.calmSeconds > saved.best) {
+      saved.best = state.calmSeconds;
+      persist();
+    }
+    fillRecap();
+    $('recap').hidden = false;
+  }
+
+  function goHome() {
+    stopAllSheets();
+    stopAmbience();
+    clearTimeout(bareTimer);
+    hideInfo();
+    state.mode = 'idle';
+    resetSession();
+    document.body.classList.remove('playing', 'paused', 'bare');
+    document.body.classList.add('idle');
+    $('bar').hidden = true;
+    $('hud').hidden = true;
+    $('start').hidden = false;
+    updateHudCounts();
+    updateMeters();
+  }
+
+  // ---------- Bilans, album, popups ----------
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function fillRecap() {
+    var sc = state.scene;
+    $('recMin').textContent = fmtTime(state.calmSeconds);
+    var msg;
+    if (state.calmSeconds < 30) msg = "Le calme commence à peine à s'installer. Réessaie : les animaux ont besoin d'un peu de temps.";
+    else if (state.calmSeconds < 180) msg = "Beau moment de calme : les animaux osent sortir et s'installer.";
+    else msg = "Un très long moment de calme : les animaux se sentent vraiment chez eux !";
+    $('recTxt').textContent = 'de calme cumulé. ' + msg;
+    $('recBest').textContent = saved.best > 0 ? 'Meilleur moment de calme : ' + fmtTime(saved.best) + '.' : '';
+
+    var box = $('recapGrid');
+    box.innerHTML = '';
+    var names = [];
+    state.sessionFound.forEach(function (key) {
+      var a = SC.getAnimal(key);
+      if (a) names.push(a.name);
+    });
+    if (!names.length) {
+      var empty = document.createElement('span');
+      empty.className = 'empty';
+      empty.textContent = "Aucun animal pour l'instant";
+      box.appendChild(empty);
+    } else {
+      names.forEach(function (n) {
+        var chip = document.createElement('span');
+        chip.textContent = n;
+        box.appendChild(chip);
+      });
+    }
+    $('recapNew').textContent = state.newDiscoveries > 0
+      ? state.newDiscoveries + (state.newDiscoveries > 1 ? ' nouvelles découvertes ajoutées' : ' nouvelle découverte ajoutée') + " à l'album."
+      : (sc ? 'Décor : ' + sc.name + '.' : '');
+  }
+
+  function showSheet(id) {
+    var el = $(id);
+    if (el) el.hidden = false;
+  }
+
+  function stopAllSheets() {
+    ['album', 'settings', 'recap', 'paused'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.hidden = true;
+    });
+  }
+
+  function buildAlbum() {
+    var box = $('albumGrid');
+    box.innerHTML = '';
+    var total = SC.animals.length;
+    $('albumCount').textContent = saved.album.length + ' / ' + total;
+
+    SC.sceneOrder.forEach(function (sid) {
+      var sc = SC.scene(sid);
+      if (!sc || !sc.animals.length) return;
+      var group = document.createElement('section');
+      group.className = 'albumGroup';
+
+      var h3 = document.createElement('h3');
+      h3.textContent = sc.name;
+      var found = sc.animals.filter(function (a) { return saved.album.indexOf(a.key) !== -1; }).length;
+      var meta = document.createElement('small');
+      meta.textContent = found + ' / ' + sc.animals.length + ' découverts';
+      h3.appendChild(meta);
+      group.appendChild(h3);
+
+      var grid = document.createElement('div');
+      grid.className = 'grid';
+      sc.animals.forEach(function (d) {
+        var unlocked = saved.album.indexOf(d.key) !== -1;
+        var card = document.createElement('article');
+        card.className = 'an ' + d.rarity + (unlocked ? '' : ' locked');
+
+        var cv = document.createElement('canvas');
+        cv.width = 320;
+        cv.height = 240;
+        drawPreview(cv, d, unlocked);
+
+        var b = document.createElement('b');
+        b.textContent = unlocked ? d.name : '???';
+        var pill = document.createElement('span');
+        pill.className = 'pill ' + d.rarity;
+        pill.textContent = RARITY[d.rarity] || RARITY.common;
+        var small = document.createElement('small');
+        small.textContent = unlocked ? d.desc : 'Reste calme pour le rencontrer dans ce décor.';
+
+        card.append(cv, b, pill, small);
+        grid.appendChild(card);
+      });
+      group.appendChild(grid);
+      box.appendChild(group);
+    });
+  }
+
+  function drawPreview(cv, d, unlocked) {
+    var c = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    c.clearRect(0, 0, w, h);
+    var scale = Math.min((w * 0.72) / (d.size * 0.95), (h * 0.82) / d.size);
+    c.save();
+    c.translate(w / 2, h * 0.92);
+    c.scale(scale, scale);
+    c.lineJoin = 'round';
+    d.draw(c, 0.7, 0.8);
+    c.restore();
+    if (!unlocked) {
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = '#3a2f22';
+      c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = 'rgba(255,248,234,.92)';
+      c.font = '700 70px "Trebuchet MS", system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('?', w / 2, h / 2);
+    }
+  }
+
+  function drawSceneThumb(cv, sc) {
+    var c = cv.getContext('2d');
+    var w = 240, h = 135;
+    cv.width = w;
+    cv.height = h;
+    c.clearRect(0, 0, w, h);
+    var bs = Math.min(w / 1150, h / 740);
+    var env = { W: w, H: h, t: 0.6, baseScale: bs };
+    sc.backdrop(c, env, 0.6);
+    sc.foreground(c, env, 0.6);
+  }
+
+  function showInfo(d, box) {
+    var info = $('info');
+    info.innerHTML = '';
+    var nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = d.name;
+    var pill = document.createElement('span');
+    pill.className = 'pill ' + d.rarity;
+    pill.textContent = RARITY[d.rarity] || '';
+    nm.appendChild(pill);
+    var p = document.createElement('p');
+    p.textContent = d.desc;
+    info.append(nm, p);
+    info.classList.add('on');
+    var iw = info.offsetWidth || 280;
+    var ih = info.offsetHeight || 100;
+    var left = box ? box.cx + 26 : W / 2;
+    var top = box ? box.top + 8 : H / 2;
+    info.style.left = clamp(left, 10, Math.max(10, W - iw - 10)) + 'px';
+    info.style.top = clamp(top, 10, Math.max(10, H - ih - 10)) + 'px';
+    clearTimeout(infoTimer);
+    infoTimer = setTimeout(hideInfo, 7000);
+  }
+
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (state.mode !== 'playing' && state.mode !== 'paused') return;
+    var rect = canvas.getBoundingClientRect();
+    var px = ev.clientX - rect.left;
+    var py = ev.clientY - rect.top;
+    for (var i = state.drawOrder.length - 1; i >= 0; i--) {
+      var an = state.drawOrder[i].an;
+      var b = an.box;
+      if (!b || an.emerge < 0.55) continue;
+      var pad = 8;
+      if (px >= b.x - pad && px <= b.x + b.w + pad && py >= b.y - pad && py <= b.y + b.h + pad) {
+        showInfo(an.def, b);
+        return;
+      }
+    }
+    hideInfo();
+  });
+
+  $('info').addEventListener('click', hideInfo);
+
+  // ---------- HUD, metres, micro ----------
+  function placeBelowBar() {
+    var bar = $('bar');
+    if (bar && !bar.hidden) {
+      var bottom = Math.round(bar.getBoundingClientRect().bottom);
+      document.documentElement.style.setProperty('--barBottom', bottom + 'px');
+    }
+  }
+
+  function updateMeters() {
+    if (state.mode === 'playing' || state.mode === 'paused') {
+      $('hudT').textContent = timerText();
+    }
+    placeBelowBar();
+    var pct = clamp(state.noise, 0, 100);
+    var lim = state.limit;
+    document.querySelectorAll('.meter-fill').forEach(function (el) { el.style.width = pct + '%'; });
+    document.querySelectorAll('.meter-mark').forEach(function (el) { el.style.left = lim + '%'; });
+    document.querySelectorAll('.meter').forEach(function (el) { el.classList.toggle('hot', state.noise >= lim); });
+  }
+
+  function timerText() {
+    var t = state.duration > 0 ? Math.max(0, state.duration - state.elapsed) : state.elapsed;
+    return fmtTime(t);
+  }
+
+  function updateHudCounts() {
+    var total = state.scene ? state.scene.animals.length : 0;
+    $('hudN').textContent = state.sessionFound.size + '/' + total;
+    var albumTotal = SC.animals.length;
+    $('albumCount').textContent = saved.album.length + ' / ' + albumTotal;
+    $('btnAlbum0').textContent = saved.album.length
+      ? "Voir l'album des animaux (" + saved.album.length + '/' + albumTotal + ')'
+      : "Voir l'album des animaux";
+  }
+
+  function popHud() {
+    var el = $('hudA');
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
+
+  function updateMicUI() {
+    var btn = $('btnMic');
+    if (state.mic === 'on') {
+      btn.hidden = true;
+    } else {
+      btn.hidden = false;
+      btn.textContent = state.mic === 'pending' ? 'Autorisation…' : 'Activer le micro';
+    }
+    $('simBox').hidden = !state.sim;
+    $('chkSim').checked = state.sim;
+    $('micNote').textContent = state.mic === 'on' && !state.sim
+      ? "Micro actif : le bruit est comparé au silence de la pièce. Rien n'est enregistré."
+      : (state.mic === 'error'
+        ? 'Le micro est inaccessible (permission refusée ou navigateur). Le bruit simulé prend le relais.'
+        : state.sim
+          ? 'Mode bruit simulé : utilisez le curseur pour faire varier le bruit.'
+          : "Le micro n'est pas encore activé. Tu peux jouer avec le bruit simulé.");
+  }
+
+  function setLimit(v) {
+    v = clamp(Math.round(Number(v) || 0), 4, 96);
+    state.limit = v;
+    saved.settings.limit = v;
+    var l1 = $('lim1');
+    var l2 = $('lim2');
+    if (l1 && l1.value !== String(v)) l1.value = v;
+    if (l2 && l2.value !== String(v)) l2.value = v;
+    syncGoalButtons();
+  }
+
+  function syncGoalButtons() {
+    document.querySelectorAll('#segGoal button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.val) === state.limit));
+    });
+  }
+
+  function wireSeg(containerId, onChange) {
+    var box = $(containerId);
+    if (!box) return;
+    box.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b || b.disabled || !box.contains(b)) return;
+      box.querySelectorAll('button').forEach(function (x) {
+        if (x.dataset.val !== undefined) x.setAttribute('aria-pressed', String(x === b));
+      });
+      onChange(b.dataset.val, b);
+    });
+  }
+
+  // ---------- Selection du decor ----------
+  function buildScenePicker() {
+    var box = $('segScene');
+    if (!box) return;
+    box.innerHTML = '';
+
+    SC.sceneOrder.forEach(function (sid) {
+      var sc = SC.scene(sid);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sceneBtn';
+      btn.dataset.scene = sid;
+      btn.setAttribute('aria-pressed', String(sid === state.sceneId));
+      var cv = document.createElement('canvas');
+      drawSceneThumb(cv, sc);
+      var span = document.createElement('span');
+      span.textContent = sc.name;
+      btn.append(cv, span);
+      box.appendChild(btn);
+    });
+
+    SC.plannedScenes.forEach(function (p) {
+      if (SC.isImplemented(p.id)) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sceneBtn planned';
+      btn.disabled = true;
+      var ph = document.createElement('span');
+      ph.className = 'plannedThumb';
+      ph.textContent = 'Bientôt';
+      var span = document.createElement('span');
+      span.textContent = p.name;
+      btn.append(ph, span);
+      box.appendChild(btn);
+    });
+
+    $('sceneNote').textContent = state.scene ? state.scene.tagline : '';
+  }
+
+  function openAlbum() {
+    buildAlbum();
+    showSheet('album');
+  }
+
+  function openSettings() {
+    $('chkSounds').checked = state.sounds;
+    $('chkSim').checked = state.sim;
+    updateMicUI();
+    showSheet('settings');
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      var el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  // ---------- Branchements ----------
+  function init() {
+    resize();
+    window.addEventListener('resize', resize);
+    if (!SC.sceneOrder.length) {
+      console.error('Sono-animaux : aucune scène enregistrée.');
+      return;
+    }
+
+    selectScene(SC.isImplemented(saved.scene) ? saved.scene : SC.sceneOrder[0]);
+    buildScenePicker();
+
+    var l1 = $('lim1');
+    var l2 = $('lim2');
+    l1.value = state.limit;
+    l2.value = state.limit;
+    setLimit(state.limit);
+    l1.addEventListener('input', function () { setLimit(l1.value); });
+    l2.addEventListener('input', function () { setLimit(l2.value); });
+    l1.addEventListener('change', persist);
+    l2.addEventListener('change', persist);
+
+    wireSeg('segDur', function (val) { state.duration = Number(val); });
+    wireSeg('segGoal', function (val) {
+      setLimit(val);
+      persist();
+    });
+    wireSeg('segSpeed', function (val) {
+      state.speed = Number(val);
+      saved.settings.speed = state.speed;
+      persist();
+    });
+
+    document.querySelectorAll('#segSpeed button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.val) - state.speed) < 0.01));
+    });
+    var pressedDur = document.querySelector('#segDur button[aria-pressed="true"]');
+    if (pressedDur) state.duration = Number(pressedDur.dataset.val);
+
+    $('chkSounds').checked = state.sounds;
+    $('chkSounds').addEventListener('change', function (ev) {
+      state.sounds = ev.target.checked;
+      saved.settings.sounds = state.sounds;
+      persist();
+      if (state.sounds && state.mode === 'playing') {
+        ensureAudio();
+        startAmbience();
+      } else if (!state.sounds) {
+        stopAmbience();
+      }
+    });
+
+    $('chkSim').checked = state.sim;
+    $('chkSim').addEventListener('change', function (ev) {
+      state.sim = ev.target.checked;
+      saved.settings.sim = state.sim;
+      persist();
+      updateMicUI();
+    });
+
+    $('simIn').addEventListener('input', function (ev) {
+      state.simValue = Number(ev.target.value);
+    });
+
+    $('btnCal').addEventListener('click', function () {
+      baselineDb = null;
+      toast(state.mic === 'on' && !state.sim
+        ? 'Calibrage relancé : restez au calme quelques secondes'
+        : 'Active le micro pour recalibrer le silence');
+    });
+
+    $('btnGo').addEventListener('click', startSession);
+    $('btnAlbum0').addEventListener('click', openAlbum);
+    $('btnPause').addEventListener('click', pauseSession);
+    $('btnResume').addEventListener('click', resumeSession);
+    $('btnQuit').addEventListener('click', function () {
+      $('paused').hidden = true;
+      document.body.classList.remove('paused');
+      endSession();
+    });
+    $('btnMic').addEventListener('click', enableMic);
+    $('btnAlbum').addEventListener('click', openAlbum);
+    $('btnSet').addEventListener('click', openSettings);
+    $('btnFull').addEventListener('click', toggleFullscreen);
+    $('btnEnd').addEventListener('click', endSession);
+    $('btnAgain').addEventListener('click', startSession);
+    $('btnHome').addEventListener('click', goHome);
+    $('btnAlbum3').addEventListener('click', openAlbum);
+    $('menuBtn').addEventListener('click', wakeUi);
+
+    $('segScene').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b || b.disabled || !b.dataset.scene) return;
+      if (!SC.isImplemented(b.dataset.scene) || b.dataset.scene === state.sceneId) return;
+      selectScene(b.dataset.scene);
+      buildScenePicker();
+      updateHudCounts();
+      updateMeters();
+      $('hudT').textContent = timerText();
+    });
+
+    document.querySelectorAll('[data-close]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sheet = b.closest('.sheet');
+        if (sheet) sheet.hidden = true;
+      });
+    });
+
+    window.addEventListener('pointermove', wakeUi, { passive: true });
+    window.addEventListener('pointerdown', wakeUi, { passive: true });
+    window.addEventListener('keydown', wakeUi);
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      var open = ['album', 'settings', 'recap'].map($).filter(function (el) {
+        return el && !el.hidden;
+      });
+      if (open.length) {
+        open[open.length - 1].hidden = true;
+        return;
+      }
+      if (state.mode === 'playing') pauseSession();
+      else if (state.mode === 'paused') resumeSession();
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && state.mode === 'playing') pauseSession();
+    });
+
+    document.body.classList.add('idle');
+    updateMicUI();
+    updateHudCounts();
+    updateMeters();
+    requestAnimationFrame(frame);
+  }
+
+  init();
+})();
