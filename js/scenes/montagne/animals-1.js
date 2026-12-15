@@ -223,6 +223,10 @@
 
     ctx.save();
     ctx.translate(0, -14 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 18, rate: 14, amp: 1.0,
+      color: '#8a7a64', dark: '#6f6250', tip: '#b8b0a0', x: -2, y: -10
+    });
     // Queue blanche arrondie
     ell(ctx, -24, -10, 10, 7, white, 0.2);
     ell(ctx, -26, -12, 6, 4, grey, 0.2);
@@ -230,17 +234,6 @@
     ell(ctx, -4, -8, 22, 16, white);
     ell(ctx, -4, -8, 18, 12, grey, 0);
     ell(ctx, -6, -16, 15, 6, white, -0.1);
-    // Aile repliee brune
-    ell(ctx, -8, -6, 17, 9, brown, 0.2);
-    ell(ctx, -8, -8, 13, 5, '#a8926e', 0.2);
-    ctx.strokeStyle = 'rgba(60,48,32,.4)';
-    ctx.lineWidth = 1.4;
-    for (var i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-16 + i * 5, -2 + i * 1.4);
-      ctx.lineTo(-12 + i * 5, 8 + i * 1.2);
-      ctx.stroke();
-    }
     // Pattes emplumees
     ctx.strokeStyle = grey;
     ctx.lineWidth = 6;
@@ -279,13 +272,19 @@
     ctx.restore();
   };
 
-  SC.draw.choucas = function (ctx, t, mood) {
+  SC.draw.choucas = function (ctx, t, mood, flying) {
     var bob = Math.sin(t * 2.2) * 1.0 * mood;
     var look = Math.sin(t * 1.5) * 0.14 * mood;
     var grey = '#6f7484', greyD = '#4f5464', greyL = '#9aa0b0', black = '#2f323e', pale = '#c8ccd4', beak = '#e8c84a', dark = '#1f2028', eyeC = '#a8c8e8';
 
     ctx.save();
     ctx.translate(0, -30 + bob);
+    if (flying) {
+      SC.draw.montagneWings(ctx, t, {
+        span: 19, rate: 9.5, amp: 0.95,
+        color: '#4f5464', dark: '#3f4454', tip: '#6f7484', y: -4
+      });
+    }
     // Queue
     ctx.save();
     ctx.translate(-14, 8);
@@ -296,9 +295,11 @@
     // Corps
     ell(ctx, -2, 4, 20, 17, grey);
     ell(ctx, -2, 8, 15, 12, greyL);
-    // Aile repliee
-    ell(ctx, -6, 4, 15, 10, greyD, 0.25);
-    ell(ctx, -6, 2, 11, 5, grey, 0.25);
+    if (!flying) {
+      // Aile repliee
+      ell(ctx, -6, 4, 15, 10, greyD, 0.25);
+      ell(ctx, -6, 2, 11, 5, grey, 0.25);
+    }
     // Nuque claire
     ell(ctx, 10, -12, 11, 8, pale, 0.3);
     // Tete
@@ -347,13 +348,19 @@
     ctx.restore();
   };
 
-  SC.draw.crave = function (ctx, t, mood) {
+  SC.draw.crave = function (ctx, t, mood, flying) {
     var bob = Math.sin(t * 2.0) * 1.0 * mood;
     var look = Math.sin(t * 1.4) * 0.14 * mood;
     var black = '#2f303a', blackD = '#1f2028', blackL = '#4f5260', sheen = '#5a6a8a', red = '#d94a3a', redD = '#b83a2c', dark = '#0f1018';
 
     ctx.save();
     ctx.translate(0, -32 + bob);
+    if (flying) {
+      SC.draw.montagneWings(ctx, t, {
+        span: 20, rate: 9, amp: 0.95,
+        color: '#2f303a', dark: '#1f2028', tip: '#4f5260', y: -4
+      });
+    }
     // Queue
     ctx.save();
     ctx.translate(-16, 8);
@@ -365,9 +372,11 @@
     ell(ctx, -2, 4, 21, 17, black);
     ell(ctx, -4, 8, 16, 12, blackL);
     ell(ctx, -10, -2, 14, 7, sheen, -0.2);
-    // Aile repliee
-    ell(ctx, -6, 4, 16, 10, blackD, 0.25);
-    ell(ctx, -6, 2, 12, 5, black, 0.25);
+    if (!flying) {
+      // Aile repliee
+      ell(ctx, -6, 4, 16, 10, blackD, 0.25);
+      ell(ctx, -6, 2, 12, 5, black, 0.25);
+    }
     // Tete
     ctx.save();
     ctx.translate(17, -15);

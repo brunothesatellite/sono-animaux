@@ -789,7 +789,7 @@
           var perchFlap = d.flyStyle === 'flutter' ? 15 : (d.flyStyle === 'soar' ? 4 : 9);
           drawWings(d, t * perchFlap);
         }
-        d.draw(ctx, t, mood);
+        d.draw(ctx, t, mood, !perched);
         ctx.restore();
         an.box = { x: px - bw / 2, y: py - bh, w: bw, h: bh, cx: px, top: py - bh };
         return;
@@ -818,7 +818,7 @@
       ctx.scale(scale * (d.dir < 0 ? -1 : 1), scale);
       ctx.lineJoin = 'round';
       drawWings(d, t * flapRate * flapAmp);
-      d.draw(ctx, t, mood);
+      d.draw(ctx, t, mood, true);
       ctx.restore();
 
       an.box = { x: drawX - bw / 2, y: drawY - bh, w: bw, h: bh, cx: drawX, top: drawY - bh };

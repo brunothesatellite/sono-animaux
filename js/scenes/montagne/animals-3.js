@@ -2,6 +2,73 @@
   'use strict';
   var ell = SC.ell, line = SC.line, eye = SC.eye;
 
+  // Paire d'ailes stylisées attachées au dos, avec battement et bords en plumes.
+  SC.draw.montagneWings = function (ctx, t, o) {
+    o = o || {};
+    var span = o.span || 42;
+    var rate = o.rate || 1.8;
+    var amp = o.amp !== undefined ? o.amp : 0.5;
+    var phase = o.phase || 0;
+    var ox = o.x || 0;
+    var oy = o.y !== undefined ? o.y : -4;
+    var color = o.color || '#6a5038';
+    var colorDark = o.dark || color;
+    var tip = o.tip || null;
+    var glide = o.glide !== undefined ? o.glide : 0.06;
+    var flap = Math.sin(t * rate + phase);
+    var sweep = 0.12 + glide + flap * amp * 0.42;
+    var chord = span * (o.chord || 0.30);
+    ctx.save();
+    ctx.translate(ox, oy);
+    for (var s = -1; s <= 1; s += 2) {
+      ctx.save();
+      ctx.scale(s, 1);
+      ctx.translate(3, 0);
+      ctx.rotate(-sweep);
+      var L = span * (s < 0 ? 1.04 : 1);
+      ctx.fillStyle = s < 0 ? colorDark : color;
+      ctx.beginPath();
+      ctx.moveTo(0, -chord * 0.45);
+      ctx.quadraticCurveTo(L * 0.28, -chord * 1.25, L * 0.72, -chord * 0.95);
+      ctx.quadraticCurveTo(L * 0.9, -chord * 0.82, L * 1.02, -chord * 0.32 - flap * chord * 0.12);
+      ctx.quadraticCurveTo(L * 0.92, chord * 0.02, L * 0.84, chord * 0.1);
+      ctx.quadraticCurveTo(L * 0.88, chord * 0.34, L * 0.7, chord * 0.36);
+      ctx.quadraticCurveTo(L * 0.72, chord * 0.58, L * 0.52, chord * 0.55);
+      ctx.quadraticCurveTo(L * 0.5, chord * 0.78, L * 0.3, chord * 0.66);
+      ctx.quadraticCurveTo(L * 0.14, chord * 0.58, 0, chord * 0.28);
+      ctx.closePath();
+      ctx.fill();
+      if (tip) {
+        ctx.fillStyle = tip;
+        ctx.beginPath();
+        ctx.moveTo(L * 0.68, -chord * 0.92);
+        ctx.quadraticCurveTo(L * 0.9, -chord * 0.82, L * 1.02, -chord * 0.32 - flap * chord * 0.12);
+        ctx.quadraticCurveTo(L * 0.92, chord * 0.02, L * 0.84, chord * 0.1);
+        ctx.quadraticCurveTo(L * 0.78, chord * 0.3, L * 0.66, chord * 0.34);
+        ctx.quadraticCurveTo(L * 0.72, -chord * 0.2, L * 0.68, -chord * 0.92);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(40,28,16,.22)';
+      ctx.lineWidth = Math.max(1, chord * 0.08);
+      for (var k = 0; k < 3; k++) {
+        var u = 0.3 + k * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(L * u, -chord * 0.2);
+        ctx.quadraticCurveTo(L * (u + 0.1), chord * 0.18, L * (u + 0.12), chord * 0.5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.14)';
+      ctx.lineWidth = Math.max(1, chord * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(L * 0.06, -chord * 0.55);
+      ctx.quadraticCurveTo(L * 0.3, -chord * 1.12, L * 0.68, -chord * 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
   SC.draw.vautour = function (ctx, t, mood) {
     var bob = Math.sin(t * 1.8) * 1.2 * mood;
     var look = Math.sin(t * 1.2) * 0.12 * mood;
@@ -9,6 +76,10 @@
 
     ctx.save();
     ctx.translate(0, -30 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 50, rate: 1.45, amp: 0.48,
+      color: '#8a6a42', dark: '#6f5232', tip: '#4f3a28', y: -3
+    });
     // Queue courte
     ctx.save();
     ctx.translate(-16, 12);
@@ -20,17 +91,6 @@
     ell(ctx, 0, 4, 24, 21, tawny);
     ell(ctx, 0, 8, 18, 15, tawnyL);
     ell(ctx, -2, -4, 18, 9, tawnyD, -0.1);
-    // Aile repliee
-    ell(ctx, -8, 4, 19, 12, tawnyD, 0.25);
-    ell(ctx, -8, 2, 14, 6, tawny, 0.25);
-    ctx.strokeStyle = 'rgba(70,50,30,.35)';
-    ctx.lineWidth = 1.6;
-    for (var i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-18 + i * 6, 2 + i * 2);
-      ctx.lineTo(-12 + i * 6, 14 + i * 1.4);
-      ctx.stroke();
-    }
     // Collerette de duvet blanc
     ell(ctx, 6, -14, 15, 8, collar, 0.2);
     ell(ctx, 2, -10, 12, 6, collar, 0.1);
@@ -103,6 +163,10 @@
 
     ctx.save();
     ctx.translate(0, -34 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 52, rate: 1.6, amp: 0.5,
+      color: '#2f2e38', dark: '#23222a', tip: '#4f4e5c', y: -3
+    });
     // Longue queue en coin noire
     ctx.save();
     ctx.translate(-14, 14);
@@ -120,10 +184,6 @@
     ell(ctx, 0, 4, 25, 20, rusty);
     ell(ctx, 2, 8, 19, 14, rustyL);
     ell(ctx, -4, -4, 17, 8, rustyD, -0.15);
-    // Ailes noires repliees (l'engine ajoute les ailes en vol)
-    ell(ctx, -8, 6, 22, 12, black, 0.22);
-    ell(ctx, -8, 4, 16, 6, grey, 0.22);
-    ell(ctx, 10, 10, 14, 8, '#3f3e4a', 0.2);
     // Cou et tete blanches
     var hx = 19, hy = -25;
     ctx.strokeStyle = cream;
@@ -188,6 +248,10 @@
 
     ctx.save();
     ctx.translate(0, -32 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 54, rate: 1.75, amp: 0.52,
+      color: '#5a422e', dark: '#493524', tip: '#d9a84a', y: -3
+    });
     // Queue blanche a bout sombre
     ctx.save();
     ctx.translate(-14, 12);
@@ -205,17 +269,6 @@
     ell(ctx, 0, 4, 24, 20, brown);
     ell(ctx, 0, 8, 18, 14, brownL);
     ell(ctx, -2, -4, 17, 8, brownD, -0.1);
-    // Aile repliee
-    ell(ctx, -8, 4, 19, 12, brownD, 0.25);
-    ell(ctx, -8, 2, 14, 6, brown, 0.25);
-    ctx.strokeStyle = 'rgba(200,170,120,.35)';
-    ctx.lineWidth = 1.6;
-    for (var i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-17 + i * 5.4, 2 + i * 2);
-      ctx.lineTo(-12 + i * 5.4, 14 + i * 1.4);
-      ctx.stroke();
-    }
     // Nuque doree
     ell(ctx, 6, -14, 12, 7, goldL, 0.3);
     ell(ctx, 2, -12, 9, 5, gold, 0.2);

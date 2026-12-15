@@ -8,16 +8,14 @@
       desc: "Ses grandes ailes brun fauve se déploient largement tandis qu'il décrit de grands cercles au-dessus des sommets.",
       where: "en vol plané très haut au-dessus des falaises", fact: "Il repère les courants d'air chaud et se laisse porter sans presque jamais battre des ailes.",
       x: 0.14, hideX: 0.04, row: 0, dir: 1,
-      motion: 'fly', air: 0.2, flyStyle: 'soar', flyScale: 1.45,
-      wing: { x: 0, y: -4, span: 76, color: '#8a6a42', tip: '#4f3a28' }
+      motion: 'fly', air: 0.2, flyStyle: 'soar', flyScale: 1.45
     },
     {
       id: 'gypaete', name: 'Gypaète barbu', rarity: 'rare', size: 160, draw: D.gypaete,
       desc: "Ses longues ailes noires et sa queue rousse tranchent sur la neige alors qu'il plane au-dessus de la vallée.",
       where: "en vol plané le long des grandes falaises", fact: "Il laisse tomber des os du haut des falaises pour les casser et en manger la moelle.",
       x: 0.44, hideX: 0.32, row: 0, dir: 1,
-      motion: 'fly', air: 0.18, flyStyle: 'soar', flyScale: 1.45,
-      wing: { x: 0, y: -4, span: 82, color: '#2f2e38', tip: '#4f4e5c' }
+      motion: 'fly', air: 0.18, flyStyle: 'soar', flyScale: 1.45
     },
     {
       id: 'aigle', name: 'Aigle royal', rarity: 'epic', size: 168, draw: D.aigle,
@@ -25,7 +23,6 @@
       where: "très haut dans le ciel, près des pics enneigés", fact: "Sa vue est si perçante qu'il peut repérer un petit lièvre à plus de deux kilomètres.",
       x: 0.76, hideX: 0.88, row: 0, dir: -1,
       motion: 'fly', air: 0.14, flyStyle: 'soar', flyScale: 1.45,
-      wing: { x: 0, y: -4, span: 84, color: '#5a422e', tip: '#d9a84a' },
       glow: { color: '#ffd98a', radius: 0.8, intensity: 0.2, speed: 1.2 }
     },
     {
@@ -40,16 +37,14 @@
       desc: "Ce petit corvidé gris et noir virevolte près des rochers en poussant des cris clairs et joyeux.",
       where: "perché sur un rocher, près du sentier", fact: "Les choucas vivent en groupes bruyants et s'entraident pour trouver leur nourriture.",
       x: 0.30, hideX: 0.24, row: 1, dir: 1,
-      motion: 'fly', perchSpot: 0, flyScale: 1.35,
-      wing: { x: 0, y: -30, span: 32, color: '#4f5464' }
+      motion: 'fly', perchSpot: 0, flyScale: 1.35
     },
     {
       id: 'crave', name: 'Crave à bec rouge', rarity: 'common', size: 84, draw: D.crave,
       desc: "Posé bien droit sur un bloc de granite, il fait briller son bec rouge vif et ses plumes noires bleutées.",
       where: "perché sur un rocher, au-dessus de la prairie", fact: "Son bec rouge vif le distingue au premier coup d'œil des autres corvidés.",
       x: 0.52, hideX: 0.46, row: 1, dir: 1,
-      motion: 'fly', perchSpot: 1, flyScale: 1.35,
-      wing: { x: 0, y: -32, span: 34, color: '#2f303a' }
+      motion: 'fly', perchSpot: 1, flyScale: 1.35
     },
     {
       id: 'bouquetin', name: 'Bouquetin', rarity: 'rare', size: 138, draw: D.bouquetin,
