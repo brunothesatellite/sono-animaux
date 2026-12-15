@@ -185,83 +185,104 @@
   };
 
   SC.draw.manta = function (ctx, t, mood) {
-    var flap = Math.sin(t * 1.3) * 0.22 * mood;
+    var flap = Math.sin(t * 1.3) * 8 * mood;
     var tail = Math.sin(t * 1.8) * 0.18 * mood;
-    var top = '#3f5a78', topD = '#2f4662', light = '#eef4f8', grey = '#8aa0b8';
+    var top = '#3f5a78', topD = '#2f4662', topL = '#5f7fa0', light = '#eef4f8';
 
-    // Longue queue fine
     ctx.save();
-    ctx.translate(-10, -32);
-    ctx.rotate(-0.25 + tail);
+    ctx.translate(0, -12);
+    ctx.scale(1.25, 1.25);
+    // Longue queue fouet
+    ctx.save();
+    ctx.translate(-26, -38);
+    ctx.rotate(-0.18 + tail);
     ctx.strokeStyle = topD;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-26, 4, -52, 10);
+    ctx.quadraticCurveTo(-28, 2, -52, 14);
     ctx.stroke();
     ctx.restore();
-
-    // Ailes gauche et droite qui ondulent
-    var drawWing = function (side) {
-      ctx.save();
-      ctx.translate(0, -34);
-      ctx.scale(side, 1);
-      ctx.rotate(-0.12 + flap * side * 0.8);
-      ctx.fillStyle = top;
-      ctx.beginPath();
-      ctx.moveTo(8, -8);
-      ctx.quadraticCurveTo(34, -26, 54, -12 + flap * 12);
-      ctx.quadraticCurveTo(42, 6, 18, 12);
-      ctx.quadraticCurveTo(8, 14, 4, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = topD;
-      ctx.beginPath();
-      ctx.moveTo(10, 2);
-      ctx.quadraticCurveTo(32, 10, 50, -2 + flap * 12);
-      ctx.quadraticCurveTo(34, 14, 14, 12);
-      ctx.closePath();
-      ctx.fill();
-      // Tache claire sur l'aile
-      ell(ctx, 30, -6, 8, 4, light, 0.3);
-      ctx.restore();
-    };
-    drawWing(-1);
-    drawWing(1);
-
-    // Corps central
-    ell(ctx, 0, -32, 19, 17, top);
-    ell(ctx, -2, -27, 14, 11, light);
-    ell(ctx, -2, -38, 12, 7, topD);
-    // Cornes cephaliques a l'avant
+    // Ailes larges en losange (vue de dessus)
+    var wingTop = -88 - flap;
+    var wingBot = 8 + flap;
+    ctx.fillStyle = top;
+    ctx.beginPath();
+    ctx.moveTo(22, -38);
+    ctx.quadraticCurveTo(10, -58, -10, wingTop);
+    ctx.quadraticCurveTo(-32, -56, -27, -38);
+    ctx.quadraticCurveTo(-32, -20, -10, wingBot);
+    ctx.quadraticCurveTo(10, -18, 22, -38);
+    ctx.closePath();
+    ctx.fill();
+    // Panneaux d'ailes plus clairs
+    ctx.fillStyle = topL;
+    ctx.beginPath();
+    ctx.moveTo(10, -40);
+    ctx.quadraticCurveTo(4, -52, -8, wingTop + 14);
+    ctx.quadraticCurveTo(-21, -52, -18, -39);
+    ctx.quadraticCurveTo(-21, -26, -8, wingBot - 12);
+    ctx.quadraticCurveTo(4, -26, 10, -40);
+    ctx.closePath();
+    ctx.fill();
+    // Bords sombres des ailes
     ctx.fillStyle = topD;
     ctx.beginPath();
-    ctx.moveTo(13, -26);
-    ctx.quadraticCurveTo(28, -25, 35, -17 + Math.sin(t * 1.4) * 2);
-    ctx.quadraticCurveTo(25, -21, 12, -20);
+    ctx.moveTo(-8, wingTop + 14);
+    ctx.quadraticCurveTo(5, -52, 13, -39);
+    ctx.quadraticCurveTo(4, -44, -8, wingTop + 14);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(13, -38);
-    ctx.quadraticCurveTo(28, -39, 35, -47 + Math.sin(t * 1.4 + 1) * 2);
-    ctx.quadraticCurveTo(25, -43, 12, -42);
+    ctx.moveTo(-8, wingBot - 12);
+    ctx.quadraticCurveTo(5, -26, 13, -39);
+    ctx.quadraticCurveTo(4, -34, -8, wingBot - 12);
     ctx.closePath();
     ctx.fill();
-    // Yeux doux sur les cotes de la tete
-    ell(ctx, 12, -34, 3.6, 4, '#f2f4f0');
-    ell(ctx, 12.6, -34, 1.8, 2.2, '#2b3440');
-    ell(ctx, 11.8, -35, 0.7, 0.7, '#fff');
-    ell(ctx, 12, -24, 3.4, 3.6, '#f2f4f0');
-    ell(ctx, 12.6, -24, 1.7, 2, '#2b3440');
-    ell(ctx, 11.8, -25, 0.7, 0.7, '#fff');
-    // Reflets
-    ell(ctx, -6, -42, 7, 3, 'rgba(210,230,250,.25)', -0.2);
+    // Corps central
+    ell(ctx, 0, -38, 19, 29, top);
+    ell(ctx, 3, -38, 11, 21, topL);
+    // Marques claires allongées sur le dos (signature manta)
+    ell(ctx, -15, -58, 9, 3.4, light, 0.95);
+    ell(ctx, -15, -18, 9, 3.4, light, -0.95);
+    ell(ctx, 0, -48, 5.4, 2.6, light, 0.5);
+    ell(ctx, 0, -28, 5.4, 2.6, light, -0.5);
+    // Tête large à l'avant et cornes céphaliques
+    ell(ctx, 17, -38, 12, 9.4, topD);
+    ell(ctx, 19, -38, 8, 5.6, top);
+    ctx.fillStyle = topD;
+    ctx.beginPath();
+    ctx.moveTo(23, -43);
+    ctx.quadraticCurveTo(37, -46, 44, -40 + Math.sin(t * 1.4) * 1.6);
+    ctx.quadraticCurveTo(36, -41, 23, -40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(23, -33);
+    ctx.quadraticCurveTo(37, -30, 44, -36 + Math.sin(t * 1.4 + 1) * 1.6);
+    ctx.quadraticCurveTo(36, -35, 23, -36);
+    ctx.closePath();
+    ctx.fill();
+    // Petits yeux sombres sur les côtés de la tête
+    ell(ctx, 26, -42, 1.8, 2, '#f2f4f0');
+    ell(ctx, 26.4, -42, 1, 1.2, '#2b3440');
+    ell(ctx, 26, -34, 1.8, 2, '#f2f4f0');
+    ell(ctx, 26.4, -34, 1, 1.2, '#2b3440');
+    // Branchies
+    ctx.strokeStyle = 'rgba(220,235,245,.3)';
+    ctx.lineWidth = 1.4;
+    for (var g = 0; g < 3; g++) {
+      ctx.beginPath();
+      ctx.moveTo(9 + g * 3, -40);
+      ctx.lineTo(7 + g * 3, -36);
+      ctx.stroke();
+    }
     // Petits poissons pilotes
-    ell(ctx, 52, -52 + Math.sin(t * 2) * 3, 7, 2.8, 'rgba(120,150,180,.6)', 0.1);
-    ell(ctx, -48, -18 + Math.sin(t * 1.8 + 1) * 3, 6, 2.4, 'rgba(120,150,180,.5)', -0.1);
+    ell(ctx, 52, -60 + Math.sin(t * 2) * 3, 7, 2.6, 'rgba(120,150,180,.55)', 0.1);
+    ell(ctx, -44, -18 + Math.sin(t * 1.8 + 1) * 3, 6, 2.2, 'rgba(120,150,180,.5)', -0.1);
+    ctx.restore();
   };
-
   SC.draw.dolphin = function (ctx, t, mood) {
     var bob = Math.sin(t * 2.0) * 2.4 * mood;
     var fin = Math.sin(t * 2.8) * 0.08 * mood;

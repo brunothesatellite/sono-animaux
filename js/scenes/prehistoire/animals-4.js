@@ -537,30 +537,49 @@
     ell(ctx, hx + 34, hy - 1, 14, 2.4, 'rgba(232,244,230,.4)', -0.05);
     // Narine au bout du museau
     ell(ctx, hx + 50, hy, 2.4, 1.8, dark);
-    // Machoire inferieure ouverte
+    // Mâchoire inférieure ouverte
     ctx.save();
     ctx.translate(hx + 12, hy + 8);
-    ctx.rotate(0.06 + jaw);
+    ctx.rotate(0.04 + jaw);
+    // Intérieur de la bouche
     ctx.fillStyle = mouth;
     ctx.beginPath();
-    ctx.moveTo(-2, 0);
-    ctx.quadraticCurveTo(22, 2, 38, 6);
-    ctx.quadraticCurveTo(22, 14, -2, 12);
+    ctx.moveTo(0, -2);
+    ctx.quadraticCurveTo(20, -3, 36, 1);
+    ctx.quadraticCurveTo(24, 8, 0, 7);
     ctx.closePath();
     ctx.fill();
+    // Mâchoire inférieure
     ctx.fillStyle = greenD;
     ctx.beginPath();
-    ctx.moveTo(-2, 4);
-    ctx.quadraticCurveTo(22, 8, 40, 6);
-    ctx.quadraticCurveTo(22, 16, -2, 14);
+    ctx.moveTo(-2, 3);
+    ctx.quadraticCurveTo(18, 4, 38, 2);
+    ctx.quadraticCurveTo(24, 13, -2, 12);
     ctx.closePath();
     ctx.fill();
+    // Dents de la mâchoire inférieure (relatives à la mâchoire)
+    ctx.fillStyle = tooth;
     for (var d = 0; d < 6; d++) {
-      ell(ctx, hx + 14 + d * 5.4, hy + 8, 1.8, 3.4, tooth, 0.05);
+      var txl = 6 + d * 5.2;
+      ctx.beginPath();
+      ctx.moveTo(txl, 4);
+      ctx.lineTo(txl + 2, 0);
+      ctx.lineTo(txl + 4, 4);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
-    for (var d2 = 0; d2 < 6; d2++) {
-      ell(ctx, hx + 18 + d2 * 5.4, hy + 8.6, 1.8, 3.6, tooth, -0.05);
+    // Dents de la mâchoire supérieure, accrochées au museau
+    ctx.fillStyle = tooth;
+    for (var d2 = 0; d2 < 7; d2++) {
+      var txu = hx + 16 + d2 * 4.8;
+      var tyu = hy + 6.4 + d2 * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(txu, tyu);
+      ctx.lineTo(txu + 2.2, tyu + 5.4);
+      ctx.lineTo(txu + 4.4, tyu);
+      ctx.closePath();
+      ctx.fill();
     }
     // Oeil
     ell(ctx, hx + 4, hy - 3, 4, 4.2, '#f7f4ec');

@@ -138,44 +138,58 @@
     var bob = Math.sin(t * 1.4) * 1.0 * mood;
     var snout = Math.sin(t * 1.7 + 0.4) * 2.2 * mood;
     var ear = Math.sin(t * 2.1) * 0.08 * mood;
-    var fur = '#5a5250', furD = '#423b3a', furL = '#8a8078', pale = '#b8ae9f';
+    var fur = '#5a5250', furD = '#423b3a', furL = '#8a8078', pale = '#d9d0c0', hoof = '#2f2928', dark = '#211c1b';
 
-    // Corps flottant
-    ell(ctx, -8, -30 + bob, 44, 24, fur);
-    ell(ctx, -6, -24 + bob, 37, 15, furD);
-    ell(ctx, -12, -40 + bob, 28, 12, furL);
+    ctx.save();
+    ctx.translate(0, -4);
+    // Pattes courtes et robustes
+    var leg = function (x, back) {
+      SC.rr(ctx, x - 6, -24, 12, 24, 4, back ? furD : fur);
+      SC.rr(ctx, x - 6.5, -3, 13, 5, 2.5, hoof);
+    };
+    leg(-30, true);
+    leg(8, true);
+    // Corps massif en tonneau
+    ell(ctx, -8, -36 + bob, 46, 25, fur);
+    ell(ctx, -6, -28 + bob, 38, 16, furD);
+    ell(ctx, -10, -47 + bob, 32, 12, furL);
     // Selle claire (motif du tapir malais)
-    ell(ctx, -4, -32 + bob, 24, 13, pale);
-    ell(ctx, -2, -31 + bob, 16, 8, '#d9d0c0');
+    ell(ctx, -8, -42 + bob, 26, 15, pale);
+    ell(ctx, -4, -40 + bob, 17, 9, '#efe7d6');
     // Petite queue
-    ell(ctx, -49, -28 + bob, 5, 6, furD, 0.3);
-
-    // Oreilles rondes
-    var hx = 27, hy = -45 + bob;
-    ell(ctx, hx - 6, hy - 14, 6.4, 7.4, furD, -0.2 + ear);
-    ell(ctx, hx - 6, hy - 14, 3.4, 4.4, pale, -0.2 + ear);
-    ell(ctx, hx + 6, hy - 15, 6.4, 7.4, furD, 0.2 - ear);
-    ell(ctx, hx + 6, hy - 15, 3.4, 4.4, pale, 0.2 - ear);
-
-    // Tete et longue trompe
-    ell(ctx, hx, hy, 19, 15, fur);
-    ell(ctx, hx + 4, hy + 2, 14, 12, furL);
+    ell(ctx, -52, -36 + bob, 6, 7, furD, 0.35);
+    // Pattes avant
+    leg(-18, false);
+    leg(0, false);
+    // Cou et tête
+    var hx = 28, hy = -50 + bob;
+    ell(ctx, hx - 6, hy + 9, 16, 17, fur, 0.3);
+    ell(ctx, hx, hy, 18, 16, fur);
+    ell(ctx, hx + 5, hy + 3, 13, 12, furL);
+    // Oreilles rondes bordées de clair
+    ell(ctx, hx - 6, hy - 14, 7, 8, furD, -0.2 + ear);
+    ell(ctx, hx - 6, hy - 14, 4.2, 5, pale, -0.2 + ear);
+    ell(ctx, hx + 8, hy - 14, 7, 8, furD, 0.25 - ear);
+    ell(ctx, hx + 8, hy - 14, 4.2, 5, pale, 0.25 - ear);
+    // Trompe courte et mobile
     ctx.strokeStyle = furL;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 10;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(hx + 15, hy + 4);
-    ctx.quadraticCurveTo(hx + 24, hy + 6, hx + 26, hy + 14 + snout * 0.4);
+    ctx.moveTo(hx + 14, hy + 5);
+    ctx.quadraticCurveTo(hx + 25, hy + 6, hx + 27, hy + 16 + snout * 0.4);
     ctx.stroke();
-    ell(ctx, hx + 26, hy + 16 + snout * 0.4, 5.4, 5.2, furL);
-    ell(ctx, hx + 27, hy + 17 + snout * 0.4, 2.2, 2, '#2f2826');
-    eye(ctx, hx + 7, hy - 3, 2.2);
-    ell(ctx, hx + 7.6, hy - 3.8, 0.8, 0.8, '#fff');
-    ell(ctx, hx + 5, hy + 4, 4.4, 2.4, 'rgba(220,160,140,.2)');
-    // Reflet humide
-    ell(ctx, -12, -47 + bob, 16, 2.6, 'rgba(230,225,215,.22)', -0.05);
+    ell(ctx, hx + 27, hy + 18 + snout * 0.4, 5.6, 5.2, furL);
+    ell(ctx, hx + 28, hy + 19 + snout * 0.4, 2.2, 2, dark);
+    // Oeil et joue
+    ell(ctx, hx + 7, hy - 4, 3, 3.2, '#f7f1e6');
+    ell(ctx, hx + 7.8, hy - 4, 1.8, 2, dark);
+    ell(ctx, hx + 7, hy - 5, 0.7, 0.7, '#fff');
+    ell(ctx, hx + 5, hy + 4, 4.4, 2.4, 'rgba(220,160,140,.22)');
+    // Reflet humide sur le dos
+    ell(ctx, -12, -53 + bob, 18, 2.6, 'rgba(230,225,215,.24)', -0.05);
+    ctx.restore();
   };
-
   SC.draw.cockrock = function (ctx, t, mood) {
     var bob = Math.sin(t * 1.8) * 1.0 * mood;
     var crest = Math.sin(t * 2.0 + 0.4) * 0.06 * mood;

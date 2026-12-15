@@ -198,55 +198,105 @@
 
   SC.draw.hatchetfish = function (ctx, t, mood) {
     var wag = Math.sin(t * 3.8 + 0.3) * 0.22 * mood;
-    var silver = '#a8bec8', silverD = '#7f98a6', silverL = '#dfeef2', dark = '#2f3a48';
-    var tw = 0.5 + 0.5 * Math.sin(t * 3.0);
+    var silver = '#a8bec8', silverD = '#5f7d8e', silverL = '#e6f2f5', back = '#3f5a6e', dark = '#1c2833';
 
-    // Queue fine
     ctx.save();
-    ctx.translate(-21, -24);
+    ctx.translate(0, -22);
+    // Queue fine et fourchue
+    ctx.save();
+    ctx.translate(-38, 2);
     ctx.rotate(wag);
-    ell(ctx, -7, 0, 7, 6, silverD, 0.1);
-    ctx.restore();
-    // Nageoires transparentes
-    ell(ctx, 2, -42, 9, 4.4, 'rgba(200,230,240,.4)', -0.2);
-    ell(ctx, 4, -8, 8, 4, 'rgba(200,230,240,.35)', 0.4);
-
-    // Corps en hachette (ventre profond)
-    ctx.fillStyle = silver;
-    ctx.beginPath();
-    ctx.moveTo(-22, -24);
-    ctx.quadraticCurveTo(-14, -42, 4, -38);
-    ctx.quadraticCurveTo(18, -34, 18, -24);
-    ctx.quadraticCurveTo(18, -8, 2, -2);
-    ctx.quadraticCurveTo(-14, -2, -18, -14);
-    ctx.closePath();
-    ctx.fill();
-    ell(ctx, -2, -22, 15, 15, silverL);
-    ell(ctx, -4, -34, 12, 6, silverD);
-    // Reflet argente
-    ell(ctx, -2, -17, 7, 12, 'rgba(255,255,255,.4)', 0.1);
-    // Oeil oriente vers le haut
-    ell(ctx, 8, -32, 5, 5, '#f2ead8');
-    ell(ctx, 9, -33, 2.6, 2.8, '#16202c');
-    ell(ctx, 8, -34.4, 1, 1, '#fff');
-    ell(ctx, 4, -28, 3.4, 2, 'rgba(180,210,220,.25)');
-    // Bouche
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = silverD;
+    ctx.lineWidth = 3.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(15, -22);
-    ctx.quadraticCurveTo(19, -21, 20, -18);
+    ctx.moveTo(8, 0);
+    ctx.lineTo(-16, 0);
     ctx.stroke();
-    // Photophores du ventre
-    var pts = [[-12, -9], [-6, -5], [0, -3], [6, -4], [11, -8], [-15, -15]];
+    ctx.fillStyle = silverD;
+    ctx.beginPath();
+    ctx.moveTo(-14, 0);
+    ctx.lineTo(-30, -11);
+    ctx.lineTo(-24, 0);
+    ctx.lineTo(-30, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // Lame dorsale en dents de scie
+    ctx.fillStyle = 'rgba(200,230,240,.4)';
+    ctx.beginPath();
+    ctx.moveTo(-26, -18);
+    ctx.lineTo(-8, -30);
+    ctx.lineTo(6, -28);
+    ctx.lineTo(-4, -22);
+    ctx.lineTo(-12, -20);
+    ctx.closePath();
+    ctx.fill();
+    // Corps en lame de hache : dos droit, ventre en carène pointue
+    ctx.fillStyle = silver;
+    ctx.beginPath();
+    ctx.moveTo(-36, -2);
+    ctx.quadraticCurveTo(-28, -16, -6, -26);
+    ctx.quadraticCurveTo(8, -34, 22, -32);
+    ctx.quadraticCurveTo(32, -30, 38, -24);
+    ctx.quadraticCurveTo(32, -21, 24, -19);
+    ctx.lineTo(20, -10);
+    ctx.quadraticCurveTo(10, 4, -4, 16);
+    ctx.quadraticCurveTo(-20, 12, -30, 4);
+    ctx.quadraticCurveTo(-35, 1, -36, -2);
+    ctx.closePath();
+    ctx.fill();
+    // Dos sombre bleuté
+    ctx.fillStyle = back;
+    ctx.beginPath();
+    ctx.moveTo(-34, -3);
+    ctx.quadraticCurveTo(-27, -16, -6, -25);
+    ctx.quadraticCurveTo(8, -33, 22, -31);
+    ctx.quadraticCurveTo(32, -29, 37, -24);
+    ctx.quadraticCurveTo(26, -23, 18, -20);
+    ctx.quadraticCurveTo(2, -16, -16, -8);
+    ctx.quadraticCurveTo(-26, -4, -34, -3);
+    ctx.closePath();
+    ctx.fill();
+    // Reflet argenté sur le flanc en lame
+    ctx.fillStyle = silverL;
+    ctx.beginPath();
+    ctx.moveTo(-28, -1);
+    ctx.quadraticCurveTo(-8, -10, 18, -16);
+    ctx.quadraticCurveTo(10, -4, -2, 10);
+    ctx.quadraticCurveTo(-18, 6, -28, -1);
+    ctx.closePath();
+    ctx.fill();
+    ell(ctx, -14, -2, 14, 3.4, 'rgba(255,255,255,.45)', 0.2);
+    // Grand œil orienté vers le haut
+    ell(ctx, 16, -25, 7, 7, '#f2ead8');
+    ell(ctx, 17, -26, 3.8, 4, '#16202c');
+    ell(ctx, 15.6, -28, 1.4, 1.4, '#fff');
+    // Bouche relevée et fendue
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(38, -24);
+    ctx.quadraticCurveTo(32, -20, 24, -20);
+    ctx.stroke();
+    // Aileron pectoral transparent
+    ctx.fillStyle = 'rgba(200,230,240,.4)';
+    ctx.beginPath();
+    ctx.moveTo(6, -12);
+    ctx.lineTo(-4, 2);
+    ctx.lineTo(10, -4);
+    ctx.closePath();
+    ctx.fill();
+    // Photophores alignés sur la carène du ventre
+    var pts = [[-26, 0], [-17, 7], [-7, 12], [3, 11], [11, 4], [17, -6], [-32, -6]];
     for (var i = 0; i < pts.length; i++) {
       var p = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.6 + i * 0.8));
       ell(ctx, pts[i][0], pts[i][1], 2.4, 2.4, 'rgba(130,247,225,' + (p * 0.85).toFixed(2) + ')');
-      ell(ctx, pts[i][0] - 0.5, pts[i][1] - 0.5, 1, 1, '#f2fffc');
+      ell(ctx, pts[i][0] - 0.4, pts[i][1] - 0.4, 1, 1, '#f2fffc');
     }
+    ctx.restore();
   };
-
   SC.draw.lanternfish = function (ctx, t, mood) {
     var wag = Math.sin(t * 4.4 + 0.4) * 0.22 * mood;
     var silver = '#9fb8c8', silverD = '#6f8a9e', silverL = '#dfeef4', dark = '#263a4a';

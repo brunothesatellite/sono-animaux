@@ -197,89 +197,107 @@
   };
 
   SC.draw.microraptor = function (ctx, t, mood) {
-    var flap = Math.sin(t * 12) * 0.28;
+    var flap = Math.sin(t * 10) * 0.18;
     var bob = Math.sin(t * 2.4) * 1.2 * mood;
-    var dark = '#2f3a52', darkD = '#1f2838', darkL = '#5a6a8a', sheen = '#3f6a7a', cream = '#e8e4d8', gold = '#e8c06a';
+    var dark = '#2f3a52', darkD = '#1f2838', darkL = '#5a6a8a', sheen = '#3f6a7a', cream = '#e8e4d8', gold = '#e8c06a', feather = '#4a6a8e';
 
     ctx.save();
-    ctx.translate(0, -24 + bob);
-    // Longue queue a plumes en eventail
+    ctx.translate(4, -2 + bob);
+    // Longue queue fine à fanion de plumes
     ctx.save();
-    ctx.translate(-18, 2);
-    ctx.rotate(0.14 + Math.sin(t * 2) * 0.06);
+    ctx.translate(-22, -38);
+    ctx.rotate(0.08 + Math.sin(t * 2) * 0.05);
     ctx.strokeStyle = darkD;
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 4.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-18, -2, -34, 4);
+    ctx.quadraticCurveTo(-18, 2, -34, -2);
     ctx.stroke();
-    ell(ctx, -38, 4, 12, 5, sheen, 0.15);
-    ell(ctx, -36, -2, 10, 4, darkL, -0.2);
-    ell(ctx, -40, 9, 9, 4, dark, 0.4);
-    ctx.restore();
-    // Ailes anterieures et posterieures (4 ailes)
-    var drawWing = function (x, y, side, ang) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(side, 1);
-      ctx.rotate(ang + flap * 0.4);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(10, -16, 32, -18, 38, -4);
-      ctx.bezierCurveTo(30, 4, 12, 6, 0, 4);
-      ctx.closePath();
-      ctx.fillStyle = dark;
-      ctx.fill();
-      ctx.strokeStyle = darkD;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      // Plumes de vol bleutees
-      ctx.strokeStyle = 'rgba(90,130,160,.6)';
-      ctx.lineWidth = 1.6;
-      for (var i = 0; i < 4; i++) {
-        ctx.beginPath();
-        ctx.moveTo(6 + i * 2, 1 + i);
-        ctx.lineTo(18 + i * 5, -8 + i * 2);
-        ctx.stroke();
-      }
-      ell(ctx, 16, -8, 10, 3.4, sheen, -0.3);
-      ctx.restore();
-    };
-    drawWing(4, -4, -1, -0.1);
-    drawWing(4, -4, 1, -0.1);
-    drawWing(-8, 2, -1, 0.25);
-    drawWing(-8, 2, 1, 0.25);
-    // Corps
-    ell(ctx, -2, -2, 17, 11, dark);
-    ell(ctx, -2, 1, 12, 6, cream);
-    ell(ctx, -4, -8, 12, 5, darkL, -0.1);
-    // Tete et long museau
-    var hx = 16, hy = -6;
-    ell(ctx, hx, hy, 10, 8, dark);
-    ell(ctx, hx + 6, hy + 2, 7, 5, darkL);
-    ell(ctx, hx + 12, hy + 2, 4, 3, darkD);
-    ell(ctx, hx + 3, hy - 2, 3.2, 3.4, '#f7f4ec');
-    ell(ctx, hx + 3.6, hy - 2, 2, 2.2, gold);
-    ell(ctx, hx + 3.8, hy - 2, 1.1, 1.3, darkD);
-    ell(ctx, hx + 3, hy - 3, 0.7, 0.7, '#fff');
-    // Petit bec
-    ctx.fillStyle = darkD;
+    // Fanion de plumes en losange
+    ctx.fillStyle = feather;
     ctx.beginPath();
-    ctx.moveTo(hx + 13, hy);
-    ctx.lineTo(hx + 19, hy + 2);
-    ctx.lineTo(hx + 13, hy + 4);
+    ctx.moveTo(-28, -3);
+    ctx.lineTo(-46, -10);
+    ctx.lineTo(-40, -2);
+    ctx.lineTo(-47, 5);
+    ctx.lineTo(-28, 2);
     ctx.closePath();
     ctx.fill();
-    // Petite crete de plumes
-    ell(ctx, hx - 4, hy - 7, 6, 2.4, sheen, -0.4);
+    ell(ctx, -37, -2, 7, 3, sheen, -0.15);
+    ctx.restore();
+    // Ailes à plumes
+    var drawFeatherWing = function (x, y, len, ang, col) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang + flap * 0.5);
+      ctx.fillStyle = col;
+      for (var i = 0; i < 5; i++) {
+        var k = i / 4;
+        ell(ctx, -len * 0.1 - i * 4, -len * 0.28 + i * 7, len * 0.5, 4.4, i % 2 ? feather : darkL, -0.5 + k * 0.32);
+      }
+      ctx.fillStyle = dark;
+      for (var j = 0; j < 4; j++) {
+        ell(ctx, 4 + j * 2, -4 + j * 4, len * 0.34, 4.2, darkD, -0.25);
+      }
+      ctx.restore();
+    };
+    // Ailes avant et arrière
+    drawFeatherWing(4, -40, 48, -0.55, dark);
+    drawFeatherWing(-10, -38, 38, 0.35, darkD);
+    drawFeatherWing(-2, -24, 30, 1.25, darkD);
+    // Corps élancé
+    ell(ctx, -2, -32, 21, 12, dark);
+    ell(ctx, -2, -28, 15, 6.4, cream);
+    ell(ctx, -6, -38, 13, 5, darkL, -0.08);
+    // Cuisses et pattes griffues
+    ctx.strokeStyle = darkD;
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -25);
+    ctx.lineTo(-12, -12);
+    ctx.lineTo(-6, -8);
+    ctx.moveTo(6, -25);
+    ctx.lineTo(10, -12);
+    ctx.lineTo(16, -8);
+    ctx.stroke();
+    ell(ctx, -5, -8, 3.2, 1.8, gold, 0.2);
+    ell(ctx, 17, -8, 3.2, 1.8, gold, 0.2);
+    // Cou et tête de petit raptor
+    var hx = 21, hy = -42;
+    ell(ctx, 13, -36, 8, 6, darkL, 0.5);
+    ell(ctx, hx, hy, 11, 8.6, dark);
+    ell(ctx, hx + 5, hy + 2, 7.4, 5.2, darkL);
+    // Museau pointu et mâchoire
+    ctx.fillStyle = darkD;
+    ctx.beginPath();
+    ctx.moveTo(hx + 9, hy - 3);
+    ctx.lineTo(hx + 24, hy + 1);
+    ctx.lineTo(hx + 10, hy + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = cream;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(hx + 12, hy + 2);
+    ctx.lineTo(hx + 20, hy + 1);
+    ctx.stroke();
+    // Petite crête de plumes
+    for (var c = 0; c < 3; c++) {
+      ell(ctx, hx - 5 - c * 2, hy - 6 - c * 2.6, 7, 2.4, c % 2 ? sheen : darkL, -0.75);
+    }
+    // Œil vif
+    ell(ctx, hx + 3, hy - 2, 3.4, 3.6, '#f7f4ec');
+    ell(ctx, hx + 3.8, hy - 2, 2, 2.2, gold);
+    ell(ctx, hx + 4.2, hy - 2, 1.1, 1.3, darkD);
+    ell(ctx, hx + 3, hy - 3, 0.7, 0.7, '#fff');
     ctx.restore();
   };
-
   SC.draw.protoceratops = function (ctx, t, mood) {
     var bob = Math.sin(t * 3.0) * 0.8 * mood;
     var step = Math.sin(t * 4.4) * 0.1 * mood;
-    var tan = '#c8a878', tanD = '#a08052', tanL = '#e8cc9e', cream = '#f7eed8', frill = '#d97a5a', frillD = '#b85a42', dark = '#3a2a1a', beak = '#6f5a3e';
+    var tan = '#c8a878', tanD = '#a08052', tanL = '#e8cc9e', cream = '#f7eed8', frill = '#d97a5a', frillD = '#b85a42', frillL = '#e89a7a', dark = '#3a2a1a', beak = '#6f5a3e';
 
     ctx.save();
     ctx.translate(0, -6);
@@ -308,41 +326,42 @@
     ell(ctx, -2, -22 + bob, 22, 8, tanL, 0.04);
     // Petite queue
     ell(ctx, -30, -12 + bob, 9, 5, tanD, 0.2);
-    // Tete et collerette
-    var hx = 24, hy = -16 + bob;
-    ell(ctx, hx, hy, 17, 14, tan);
-    ell(ctx, hx + 4, hy + 4, 12, 9, cream);
-    // Grande collerette osseuse
+    // Grande collerette osseuse derrière la tête
+    var hx = 26, hy = -16 + bob;
     ctx.save();
-    ctx.translate(hx - 8, hy - 2);
-    ctx.rotate(-0.1);
-    ell(ctx, -4, 0, 15, 17, frillD);
-    ell(ctx, -3, 0, 12, 14, frill);
-    ell(ctx, -4, -4, 7, 6, frillD, -0.2);
+    ctx.translate(hx - 12, hy - 5);
+    ctx.rotate(-0.18);
+    ell(ctx, 0, 0, 17, 19, frillD);
+    ell(ctx, 1, 0, 14, 16, frill);
+    ell(ctx, 1, -3, 9, 10, frillL, -0.2);
     // Petits boutons sur la collerette
-    ell(ctx, -12, -10, 2.4, 2.4, frillD);
-    ell(ctx, -14, 0, 2.4, 2.4, frillD);
-    ell(ctx, -12, 10, 2.4, 2.4, frillD);
+    ell(ctx, -12, -10, 2.6, 2.6, frillD);
+    ell(ctx, -15, 0, 2.6, 2.6, frillD);
+    ell(ctx, -12, 10, 2.6, 2.6, frillD);
+    ell(ctx, -5, -13, 2.6, 2.6, frillD);
+    ell(ctx, -5, 13, 2.6, 2.6, frillD);
     ctx.restore();
+    // Tête et face
+    ell(ctx, hx, hy, 19, 15, tan);
+    ell(ctx, hx + 5, hy + 4, 13, 10, cream);
     // Bec de perroquet
     ctx.fillStyle = beak;
     ctx.beginPath();
     ctx.moveTo(hx + 10, hy - 2);
-    ctx.quadraticCurveTo(hx + 24, hy, hx + 22, hy + 10);
+    ctx.quadraticCurveTo(hx + 25, hy, hx + 23, hy + 10);
     ctx.quadraticCurveTo(hx + 16, hy + 7, hx + 8, hy + 7);
     ctx.closePath();
     ctx.fill();
-    ell(ctx, hx + 16, hy + 2, 3.4, 1.2, 'rgba(255,240,210,.4)', -0.2);
+    ell(ctx, hx + 17, hy + 2, 3.4, 1.2, 'rgba(255,240,210,.4)', -0.2);
     // Oeil
     ell(ctx, hx + 4, hy - 3, 4, 4.2, '#f7f4ec');
     ell(ctx, hx + 4.8, hy - 3, 2.2, 2.6, dark);
     ell(ctx, hx + 4, hy - 4, 0.8, 0.8, '#fff');
     ell(ctx, hx + 6, hy + 4, 3.4, 2, 'rgba(230,160,140,.4)');
     // Petite corne sur le nez
-    ell(ctx, hx + 14, hy + 1, 2.4, 3.4, tanD, 0.3);
+    ell(ctx, hx + 15, hy + 1, 2.6, 3.8, tanD, 0.3);
     ctx.restore();
   };
-
   SC.draw.dryosaurus = function (ctx, t, mood) {
     var step = Math.sin(t * 6) * 0.14 * mood;
     var tail = Math.sin(t * 3) * 0.1 * mood;
