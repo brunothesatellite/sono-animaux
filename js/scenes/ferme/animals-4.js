@@ -100,11 +100,27 @@
     var brownD = '#553525';
     var brownL = '#8a5f3f';
 
+    // Hampes reliant les plumes de la queue au corps
+    ctx.strokeStyle = brownD;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 5;
+    for (var j = -4; j <= 4; j++) {
+      var aj = j * 0.24 * fanned - Math.PI / 2;
+      var lenj = 46 * fanned;
+      var sx = -18 + Math.cos(aj) * lenj * 0.78;
+      var sy = -48 + Math.sin(aj) * lenj * 0.78 + bob;
+      ctx.beginPath();
+      ctx.moveTo(-12, -42 + bob);
+      ctx.quadraticCurveTo(-18 + Math.cos(aj) * lenj * 0.42, -46 + Math.sin(aj) * lenj * 0.42 + bob, sx, sy);
+      ctx.stroke();
+    }
+    ell(ctx, -14, -43 + bob, 11, 9, brownD);
+
     for (var i = -4; i <= 4; i++) {
       var a = i * 0.24 * fanned - Math.PI / 2;
       var len = 46 * fanned;
       var tx = -18 + Math.cos(a) * len;
-      var ty = -48 + Math.sin(a) * len;
+      var ty = -48 + Math.sin(a) * len + bob;
       ell(ctx, tx, ty, 13, 8, i % 2 ? brownL : brown, a + Math.PI / 2);
       ell(ctx, tx - Math.cos(a) * 5, ty - Math.sin(a) * 5, 6, 4, '#c9a25a', a + Math.PI / 2);
       ell(ctx, tx - Math.cos(a) * 5, ty - Math.sin(a) * 5, 3, 2, brownD, a + Math.PI / 2);

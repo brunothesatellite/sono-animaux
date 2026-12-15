@@ -151,94 +151,121 @@
 
   SC.draw.crocodile = function (ctx, t, mood) {
     var bob = Math.sin(t * 1.2) * 0.8 * mood;
-    var skin = '#5e7f4b';
-    var skinD = '#47633a';
-    var belly = '#aeb57c';
-    var dark = '#2f4427';
+    var skin = '#5e7f4b', skinD = '#47633a', skinL = '#7a9a62', belly = '#aeb57c', dark = '#2f4427';
     var jaw = Math.max(0, Math.sin(t * 0.48 + 1.8) - 0.86) / 0.14;
+    var twitch = Math.sin(t * 2.0) * 3 * mood;
 
-    ctx.fillStyle = skin;
+    ctx.save();
+    ctx.translate(0, bob);
+    // Longue queue recourbée
+    ctx.fillStyle = skinD;
     ctx.beginPath();
-    ctx.moveTo(-42, -30 + bob);
-    ctx.quadraticCurveTo(-74, -30 + bob, -98, -14 + bob + Math.sin(t * 2) * 3 * mood);
-    ctx.quadraticCurveTo(-92, -8 + bob, -84, -6 + bob);
-    ctx.quadraticCurveTo(-64, -10 + bob, -42, -8 + bob);
+    ctx.moveTo(-38, -30);
+    ctx.bezierCurveTo(-64, -30, -78, -44, -92, -32 + twitch * 0.4);
+    ctx.bezierCurveTo(-82, -24, -70, -16, -58, -10);
+    ctx.bezierCurveTo(-48, -8, -40, -8, -30, -10);
     ctx.closePath();
     ctx.fill();
-
-    ctx.fillStyle = skinD;
+    // Crêtes de la queue
+    ctx.fillStyle = skin;
     for (var i = 0; i < 5; i++) {
-      var tx = -52 - i * 9;
+      var tx = -48 - i * 8;
+      var ty = -27 - i * 1.8;
       ctx.beginPath();
-      ctx.moveTo(tx, -29 + bob);
-      ctx.lineTo(tx - 3, -36 + bob);
-      ctx.lineTo(tx + 4, -29 + bob);
+      ctx.moveTo(tx - 4, ty + 2);
+      ctx.lineTo(tx - 2, ty - 7);
+      ctx.lineTo(tx + 5, ty + 1);
       ctx.closePath();
       ctx.fill();
     }
-
-    var leg = function (x, flip) {
-      rr(ctx, x - 8, -10 + bob, 16, 10, 4, skinD);
-      ell(ctx, x + (flip ? 8 : -8), -2 + bob, 5, 2.5, skinD);
+    // Pattes courtes et écartées
+    var leg = function (x, dir, sw) {
+      ctx.strokeStyle = skinD;
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, -18);
+      ctx.quadraticCurveTo(x + dir * 7, -8, x + dir * (12 + sw), -2);
+      ctx.stroke();
+      ell(ctx, x + dir * (14 + sw), -1, 11, 4, skinD, 0.1);
     };
-    leg(-28, false);
-    leg(-14, true);
-    leg(22, false);
-    leg(36, true);
-
-    ell(ctx, 0, -22 + bob, 54, 15, skin);
-    ell(ctx, 0, -14 + bob, 42, 7, belly);
-
+    var sw = Math.sin(t * 3 + 1) * 1.2 * mood;
+    leg(-32, -1, sw);
+    leg(26, 1, -sw);
+    // Corps massif et ventre clair
+    ell(ctx, -2, -28, 50, 22, skin);
+    ell(ctx, -2, -20, 42, 12, belly);
+    ell(ctx, -8, -40, 38, 10, skinL, -0.05);
+    // Écailles dorsales
     ctx.fillStyle = skinD;
-    for (var j = 0; j < 8; j++) {
-      var rx = -40 + j * 12;
+    for (var s = 0; s < 8; s++) {
+      var sx = -42 + s * 11;
+      var sy = -46 - Math.sin(s / 7 * Math.PI) * 3;
       ctx.beginPath();
-      ctx.moveTo(rx, -34 + bob);
-      ctx.lineTo(rx + 4, -42 + bob);
-      ctx.lineTo(rx + 8, -34 + bob);
+      ctx.moveTo(sx - 5, sy + 6);
+      ctx.lineTo(sx, sy - 5);
+      ctx.lineTo(sx + 5, sy + 6);
       ctx.closePath();
       ctx.fill();
     }
-
-    ell(ctx, 54, -20 + bob, 22, 12, skin);
-    rr(ctx, 62, -25 + bob, 54, 10, 5, skin);
-    ell(ctx, 110, -23 + bob, 8, 6, skin);
-    if (jaw > 0.02) {
-      ell(ctx, 88, -13 + bob, 22, 3 + jaw * 8, '#3a2430');
-      ctx.save();
-      ctx.translate(64, -14 + bob);
-      ctx.rotate(jaw * 0.24);
-      rr(ctx, 0, 0, 46, 6, 3, belly);
-      ctx.restore();
-    } else {
-      rr(ctx, 64, -14 + bob, 46, 6, 3, belly);
-    }
-
-    ctx.fillStyle = '#f5f0e2';
-    for (var k = 0; k < 6; k++) {
-      var zx = 70 + k * 7;
-      ctx.beginPath();
-      ctx.moveTo(zx, -15 + bob);
-      ctx.lineTo(zx + 2.5, -10 + bob);
-      ctx.lineTo(zx + 5, -15 + bob);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    ell(ctx, 44, -32 + bob, 6, 6, skin);
-    ell(ctx, 58, -32 + bob, 6, 6, skin);
-    ell(ctx, 44, -33 + bob, 3.4, 2.4, '#f2d36a');
-    ell(ctx, 58, -33 + bob, 3.4, 2.4, '#f2d36a');
-    ell(ctx, 44, -33 + bob, 1, 2, '#1c140e');
-    ell(ctx, 58, -33 + bob, 1, 2, '#1c140e');
-
-    ell(ctx, 114, -26 + bob, 1.6, 1.2, dark);
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
+    // Pattes avant
+    leg(20, 1, sw * 0.7);
+    leg(40, 1, -sw * 0.5);
+    // Cou relevé
+    ell(ctx, 46, -34, 22, 16, skin);
+    ell(ctx, 50, -24, 18, 10, belly);
+    // Oeil en relief
+    ell(ctx, 47, -46, 8, 7, skinD);
+    ell(ctx, 48, -46, 5.4, 5, '#f2d36a');
+    ell(ctx, 49, -46, 1.2, 3.4, '#1c140e');
+    ell(ctx, 46.5, -48.5, 1.4, 1.4, '#fff');
+    // Mâchoire inférieure articulée
+    ctx.save();
+    ctx.translate(58, -27);
+    ctx.rotate(0.04 + jaw * 0.22);
+    ctx.fillStyle = belly;
     ctx.beginPath();
-    ctx.moveTo(66, -10 + bob);
-    ctx.quadraticCurveTo(88, -5 + bob, 108, -11 + bob);
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(24, 2, 48, 0);
+    ctx.quadraticCurveTo(38, 8, 6, 8);
+    ctx.quadraticCurveTo(-2, 6, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = skinD;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
+    if (jaw > 0.02) {
+      ctx.fillStyle = 'rgba(58,36,48,.85)';
+      ctx.beginPath();
+      ctx.moveTo(4, -1);
+      ctx.quadraticCurveTo(24, -2, 42, -1);
+      ctx.quadraticCurveTo(24, -9, 6, -8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // Long museau et mâchoire supérieure
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.moveTo(56, -40);
+    ctx.quadraticCurveTo(82, -38, 104, -31);
+    ctx.quadraticCurveTo(110, -28, 106, -24);
+    ctx.quadraticCurveTo(84, -25, 58, -27);
+    ctx.closePath();
+    ctx.fill();
+    // Narine en bout de museau
+    ell(ctx, 103, -31, 2.2, 1.6, dark, -0.2);
+    // Dents de la mâchoire supérieure
+    ctx.fillStyle = '#f5f0e2';
+    for (var k = 0; k < 7; k++) {
+      var zx = 66 + k * 5.2;
+      ctx.beginPath();
+      ctx.moveTo(zx, -26);
+      ctx.lineTo(zx + 2.2, -20.5);
+      ctx.lineTo(zx + 4.4, -26);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
   };
 })(window.SC);

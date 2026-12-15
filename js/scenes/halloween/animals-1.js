@@ -125,7 +125,13 @@
     var bob = Math.sin(t * 1.8) * 0.9 * mood;
     var tail = Math.sin(t * 2.2 + 0.4) * 0.16 * mood;
     var tilt = Math.sin(t * 1.0) * 0.05 * mood;
-    var dark = '#2f2a40', darkL = '#3f3856';
+    var dark = '#4a4560', darkL = '#625b7e';
+
+    // Halo de lune pour détacher la silhouette sur le fond sombre
+    if (SC.draw.glow) {
+      SC.draw.glow(ctx, 0, -42, 64, '#ffe9b0', 0.34);
+      SC.draw.glow(ctx, 0, -42, 40, '#fff4d0', 0.26);
+    }
 
     // Queue courbe
     ctx.save();

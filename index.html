@@ -49,10 +49,10 @@
   <div>
     <div class="lbl">Bruit autorisé</div>
     <div class="seg" id="segGoal">
-      <button type="button" data-val="14">Très calme</button>
-      <button type="button" data-val="26" aria-pressed="true">Calme</button>
-      <button type="button" data-val="40">Modéré</button>
-      <button type="button" data-val="56">Tolérant</button>
+      <button type="button" data-val="0.14">Silence</button>
+      <button type="button" data-val="0.30" aria-pressed="true">Chuchotement</button>
+      <button type="button" data-val="0.50">Petite voix</button>
+      <button type="button" data-val="0.72">Discussion</button>
     </div>
   </div>
 
@@ -75,7 +75,7 @@
   <button type="button" class="go" id="btnGo">Commencer la partie</button>
   <button type="button" class="linkbtn" id="btnAlbum0">Voir l'album des animaux</button>
 
-  <p class="fine">En silence, un nouvel animal sort environ toutes les 10 s de calme. Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Un sonomètre USB branché sur l'ordinateur peut aussi être utilisé (Chrome ou Edge). Sans micro, un curseur de bruit simulé prend le relais.</p>
+  <p class="fine">Plus la pièce est calme, plus les animaux sortent ; le rythme s'adapte au décor, à la durée et à la réactivité choisie. Le micro mesure uniquement le volume sonore, directement sur cet appareil. Rien n'est enregistré ni envoyé. Un sonomètre USB branché sur l'ordinateur peut aussi être utilisé (Chrome ou Edge). Sans micro, un curseur de bruit simulé prend le relais.</p>
 </section>
 
 <button type="button" id="menuBtn" hidden>Menu</button>
@@ -167,6 +167,25 @@
     <p class="fine">La barre montre le bruit de la pièce en direct. Tant qu'elle reste à gauche du repère rouge, les animaux restent dehors et s'approchent.</p>
 
     <div>
+      <div class="lbl">Les animaux se cachent</div>
+      <div class="seg" id="segPat">
+        <button type="button" data-val="0" aria-pressed="true">Tout de suite</button>
+        <button type="button" data-val="1">Après 2 s</button>
+        <button type="button" data-val="2">Après 5 s</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="lbl">Après un bruit</div>
+      <div class="seg" id="segAfter">
+        <button type="button" data-val="0" aria-pressed="true">Strict</button>
+        <button type="button" data-val="1">Groupes</button>
+        <button type="button" data-val="2">Tous</button>
+      </div>
+      <p class="fine" id="afterNote" style="margin-top:6px"></p>
+    </div>
+
+    <div>
       <div class="lbl">Réactivité des animaux</div>
       <div class="seg" id="segSpeed">
         <button type="button" data-val="0.75">Doux</button>
@@ -191,6 +210,22 @@
       <button type="button" class="x" id="btnCal">Remesurer le silence de la pièce</button>
     </div>
     <p class="fine" id="micNote"></p>
+  </div>
+</div>
+
+<div class="sheet" id="michelp" hidden>
+  <div class="panel medium">
+    <header>
+      <h2 id="mhTitle">Le micro est bloqué</h2>
+      <button type="button" class="x" data-close>Fermer</button>
+    </header>
+    <p id="mhWhy" class="fine" style="font-size:17px;line-height:1.45"></p>
+    <ol id="mhSteps" style="margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.42"></ol>
+    <div class="row">
+      <button type="button" class="go" id="btnMicRetry">Réessayer le micro</button>
+      <button type="button" class="linkbtn" data-close>Continuer avec le bruit simulé</button>
+    </div>
+    <p class="fine" id="mhTech" style="margin:0;user-select:text;-webkit-user-select:text"></p>
   </div>
 </div>
 

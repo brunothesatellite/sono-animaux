@@ -172,99 +172,127 @@
 
   SC.draw.griffon = function (ctx, t, mood) {
     var bob = Math.sin(t * 2.0) * 1.2 * mood;
-    var look = Math.sin(t * 1.4) * 0.12 * mood;
+    var look = Math.sin(t * 1.4) * 0.1 * mood;
     var tail = Math.sin(t * 2.2) * 0.16 * mood;
-    var gold = '#e8c06a', goldD = '#b8943e', goldL = '#f7dfa0', cream = '#f7ecd0', brown = '#a87a44', brownD = '#7f5a30', dark = '#3a2c18', beak = '#f2c84a', eyeC = '#ffe06a';
+    var wing = Math.sin(t * 2.6) * 0.08 * mood;
+    var gold = '#e8c06a', goldD = '#b8943e', goldL = '#f7dfa0', cream = '#f7ecd0', brown = '#a87a44', brownD = '#7f5a30', dark = '#3a2c18', beak = '#f2c84a', beakD = '#c99a2e', eyeC = '#ffe06a';
 
     ctx.save();
-    ctx.translate(0, -32 + bob);
+    ctx.translate(0, -10 + bob);
     // Queue de lion touffue
     ctx.save();
-    ctx.translate(-26, 8);
+    ctx.translate(-26, -24);
     ctx.rotate(-0.1 + tail);
     ctx.strokeStyle = brownD;
     ctx.lineWidth = 8;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-16, -6, -28, -22);
+    ctx.bezierCurveTo(-18, 2, -26, -10, -28, -24);
     ctx.stroke();
-    ell(ctx, -30, -24, 9, 7, gold, 0.3);
-    ell(ctx, -30, -26, 6, 4.4, goldL, 0.3);
+    ell(ctx, -28, -28, 10, 8, brownD, 0.3);
+    ell(ctx, -27, -30, 6.4, 4.6, gold, 0.3);
     ctx.restore();
-    // Corps de lion
-    ell(ctx, -4, 8, 26, 17, brown);
-    ell(ctx, -4, 12, 20, 12, gold, 0);
-    ell(ctx, -8, 4, 18, 8, goldL, -0.1);
-    // Pattes
-    ctx.strokeStyle = brownD;
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
+    // Aile levée derrière (grande aile d'aigle)
+    ctx.save();
+    ctx.translate(-8, -42);
+    ctx.rotate(-0.35 + wing);
+    ctx.fillStyle = brownD;
     ctx.beginPath();
-    ctx.moveTo(-18, 18);
-    ctx.lineTo(-20, 28);
-    ctx.moveTo(-6, 20);
-    ctx.lineTo(-4, 29);
-    ctx.moveTo(8, 20);
-    ctx.lineTo(10, 29);
-    ctx.moveTo(16, 18);
-    ctx.lineTo(20, 27);
-    ctx.stroke();
-    ell(ctx, -20, 29, 6, 3.4, gold);
-    ell(ctx, -4, 30, 6, 3.4, gold);
-    ell(ctx, 10, 30, 6, 3.4, gold);
-    ell(ctx, 20, 28, 6, 3.4, gold);
-    // Aile repliee (l'engine ajoute les ailes en vol)
-    ell(ctx, -12, 2, 22, 13, brownD, 0.3);
-    ell(ctx, -12, 0, 17, 8, brown, 0.3);
-    ctx.strokeStyle = 'rgba(247,223,160,.5)';
-    ctx.lineWidth = 1.8;
-    for (var i = 0; i < 4; i++) {
+    ctx.moveTo(8, 6);
+    ctx.quadraticCurveTo(-8, -38, -44, -56);
+    ctx.quadraticCurveTo(-38, -34, -30, -18);
+    ctx.quadraticCurveTo(-24, -8, -14, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Rangées de plumes
+    for (var w = 0; w < 4; w++) {
+      var k = w / 3;
+      ell(ctx, 2 - k * 34, 0 - k * 44, 22, 6.5, w % 2 ? gold : brown, -0.75 - k * 0.12);
+    }
+    ctx.strokeStyle = goldL;
+    ctx.lineWidth = 2;
+    for (var p = 0; p < 4; p++) {
       ctx.beginPath();
-      ctx.moveTo(-22 + i * 5, -2 + i * 1.6);
-      ctx.lineTo(-16 + i * 5, 12 + i * 1.2);
+      ctx.moveTo(-2 - p * 8, -4 - p * 9);
+      ctx.quadraticCurveTo(-14 - p * 8, -24 - p * 7, -34 - p * 3, -46 - p * 2);
       ctx.stroke();
     }
-    // Poitrail plumeux
-    ell(ctx, 10, 2, 16, 15, cream);
+    ctx.restore();
+    // Corps de lion
+    ell(ctx, -4, -26, 28, 19, brown);
+    ell(ctx, -6, -22, 22, 13, gold);
+    ell(ctx, -10, -34, 20, 8, goldL, -0.08);
+    // Pattes de lion
+    ctx.strokeStyle = brownD;
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-19, -14);
+    ctx.lineTo(-22, 0);
+    ctx.moveTo(-9, -12);
+    ctx.lineTo(-6, 1);
+    ctx.moveTo(10, -12);
+    ctx.lineTo(12, 1);
+    ctx.moveTo(19, -16);
+    ctx.lineTo(23, 0);
+    ctx.stroke();
+    // Serres dorées
+    ell(ctx, -23, 2, 7.4, 3.6, gold);
+    ell(ctx, -6, 3, 7.4, 3.6, gold);
+    ell(ctx, 12, 3, 7.4, 3.6, gold);
+    ell(ctx, 24, 2, 7.4, 3.6, gold);
+    for (var cl = 0; cl < 3; cl++) {
+      line(ctx, -27 + cl * 4, 3, -29 + cl * 4, 7, dark, 1.6);
+      line(ctx, 20 + cl * 4, 3, 18 + cl * 4, 7, dark, 1.6);
+    }
+    // Poitrail et cou emplumés
+    ell(ctx, 16, -34, 17, 17, cream);
+    ell(ctx, 22, -44, 12, 15, cream, 0.25);
     for (var f = 0; f < 4; f++) {
-      ell(ctx, 4 + f * 4, 8 + (f % 2) * 3, 5, 3, goldL, 0.3);
+      ell(ctx, 10 + f * 4, -28 + (f % 2) * 4, 5.6, 3.2, goldL, 0.35);
     }
-    // Tete d'aigle
+    // Tête d'aigle
     ctx.save();
-    ctx.translate(20, -16);
+    ctx.translate(34, -56);
     ctx.rotate(look);
-    ell(ctx, 0, 0, 14, 12, gold);
-    ell(ctx, -3, -4, 9, 6, goldL, -0.2);
-    ell(ctx, 3, 3, 9, 7, cream);
-    // Plumet dorsal
+    // Plumet derrière la tête
     for (var c = 0; c < 3; c++) {
-      ell(ctx, -10 - c * 2, -6 - c * 5, 7, 3.4, c % 2 ? brownD : brown, -0.7 - c * 0.2);
+      ell(ctx, -12 - c * 3, -3 - c * 5, 8, 4, c % 2 ? brownD : goldD, -0.55 - c * 0.22);
     }
-    // Oeil perçant
-    ell(ctx, 5, -3, 4, 4.2, '#fff8e0');
-    ell(ctx, 5.8, -3, 2.4, 2.6, eyeC);
-    ell(ctx, 6.2, -3, 1.4, 1.6, dark);
-    ell(ctx, 5, -4.2, 0.8, 0.8, '#fff');
+    ell(ctx, 0, 0, 15, 13, gold);
+    ell(ctx, -3, -5, 10, 6.4, goldL, -0.2);
+    ell(ctx, 3, 4, 10, 7.4, cream);
+    // Œil perçant
+    ell(ctx, 5, -3, 4.2, 4.4, '#fff8e0');
+    ell(ctx, 5.8, -3, 2.4, 2.8, eyeC);
+    ell(ctx, 6.4, -3, 1.4, 1.7, dark);
+    ell(ctx, 5, -4.4, 0.8, 0.8, '#fff');
     // Bec d'aigle crochu
     ctx.fillStyle = beak;
     ctx.beginPath();
-    ctx.moveTo(10, -3);
-    ctx.quadraticCurveTo(23, -4, 26, 4);
-    ctx.quadraticCurveTo(21, 3, 18, 8);
-    ctx.quadraticCurveTo(15, 4, 10, 4);
+    ctx.moveTo(10, -5);
+    ctx.quadraticCurveTo(24, -6, 28, 2);
+    ctx.quadraticCurveTo(25, 4, 22, 10);
+    ctx.quadraticCurveTo(18, 5, 10, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = beakD;
+    ctx.beginPath();
+    ctx.moveTo(22, 10);
+    ctx.quadraticCurveTo(25, 4, 28, 2);
+    ctx.quadraticCurveTo(24, 6, 22, 10);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = goldD;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(12, 2);
-    ctx.quadraticCurveTo(19, 2, 23, 3.4);
+    ctx.moveTo(12, 1);
+    ctx.quadraticCurveTo(19, 0, 24, 1.6);
     ctx.stroke();
     ctx.restore();
     ctx.restore();
   };
-
   SC.draw.pegasus = function (ctx, t, mood) {
     var bob = Math.sin(t * 1.8) * 1.4 * mood;
     var step = Math.sin(t * 4.0) * 0.14 * mood;
@@ -332,6 +360,13 @@
     ctx.closePath();
     ctx.fill();
     ell(ctx, 26, -6, 8, 12, whiteD, 0.3);
+    // Criniere pastel derriere la tete, le long de l'encolure
+    for (var i = 0; i < 6; i++) {
+      var k = i / 5;
+      var mx = 11 + k * 15 + Math.sin(t * 2.6 + i * 0.8) * 1.5;
+      var my = -2 - k * 27 + Math.sin(t * 2.6 + i * 0.8) * 2;
+      ell(ctx, mx, my, 8, 4.2, i % 3 === 0 ? pink : (i % 3 === 1 ? lav : mint), -0.78 + mane * 0.02);
+    }
     var hx = 38, hy = -30;
     ell(ctx, hx, hy, 16, 10, white, -0.18);
     ell(ctx, hx + 6, hy + 3, 11, 7, whiteL, -0.18);
@@ -343,13 +378,6 @@
     ell(ctx, hx + 3.6, hy - 2, 2.4, 2.6, dark);
     ell(ctx, hx + 3, hy - 3, 0.8, 0.8, '#fff');
     ell(ctx, hx + 8, hy + 6, 3.4, 2, 'rgba(242,176,216,.55)');
-    // Criniere pastel qui ondule
-    for (var i = 0; i < 6; i++) {
-      var k = i / 5;
-      var mx = 14 + k * 24;
-      var my = -6 - k * 24 + Math.sin(t * 2.6 + i * 0.8) * 3;
-      ell(ctx, mx - 2, my, 8, 4.4, i % 3 === 0 ? pink : (i % 3 === 1 ? lav : mint), -0.5 + mane * 0.03);
-    }
     // Petite corne de lune ? Non, c'est un Pegase : petite etoile dans la criniere
     ell(ctx, 30, -42, 3.4, 3.4, 'rgba(255,240,170,.9)');
     ctx.restore();
@@ -359,104 +387,137 @@
     var bob = Math.sin(t * 2.0) * 0.8 * mood;
     var flutter = Math.sin(t * 1.8) * 0.12 * mood;
     var glowP = 0.6 + 0.4 * Math.sin(t * 2.0);
-    var white = '#f7f4ff', whiteD = '#d8d0f0', lavender = '#c4b0f0', gold = '#ffe08a', red = '#e87a9a', dark = '#3a3360', pink = '#f2b0d0';
+    var white = '#f7f4ff', whiteD = '#d8d0f0', lavender = '#c4b0f0', gold = '#ffe08a', orange = '#ffc86a', red = '#e87a9a', dark = '#3a3360', pink = '#f2b0d0';
 
     ctx.save();
-    ctx.translate(0, -8);
-    SC.draw.glow(ctx, -10, -10, 54 * glowP, '#ffe0a0', 0.2);
-    // Trois queues lumineuses en eventail
+    ctx.translate(0, -6 + bob);
+    SC.draw.glow(ctx, -14, -28, 58 * glowP, '#ffe0a0', 0.2);
+    // Trois grandes queues touffues en éventail
     var drawTail = function (ang, len, col, tipCol) {
       ctx.save();
-      ctx.translate(-24, -8 + bob);
-      ctx.rotate(ang + flutter * 0.4);
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
+      ctx.translate(-24, -24);
+      ctx.rotate(ang + flutter * 0.35);
+      ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(-len * 0.4, -len * 0.3, -len * 0.8, -len * 0.1, -len, -len * 0.34);
-      ctx.stroke();
-      ctx.strokeStyle = white;
-      ctx.lineWidth = 7;
+      ctx.moveTo(0, -4);
+      ctx.bezierCurveTo(-len * 0.35, -len * 0.32, -len * 0.78, -len * 0.28, -len, -len * 0.52);
+      ctx.bezierCurveTo(-len * 0.85, -len * 0.16, -len * 0.55, 4, -6, 8);
+      ctx.quadraticCurveTo(-10, 2, 0, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, -1);
-      ctx.bezierCurveTo(-len * 0.4, -len * 0.31, -len * 0.8, -len * 0.11, -len, -len * 0.35);
+      ctx.moveTo(-8, 1);
+      ctx.quadraticCurveTo(-len * 0.5, -len * 0.12, -len * 0.86, -len * 0.42);
       ctx.stroke();
-      SC.draw.glow(ctx, -len, -len * 0.34, 18, tipCol, 0.4);
-      ell(ctx, -len, -len * 0.34, 7, 6, tipCol);
-      ell(ctx, -len + 1, -len * 0.34 - 1, 3.4, 3, '#fffbe0');
+      SC.draw.glow(ctx, -len, -len * 0.52, 20, tipCol, 0.45);
+      // Pointe de flamme dorée
+      ctx.fillStyle = tipCol;
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.86, -len * 0.36);
+      ctx.quadraticCurveTo(-len * 1.03, -len * 0.5, -len * 1.04, -len * 0.64);
+      ctx.quadraticCurveTo(-len * 0.88, -len * 0.62, -len * 0.8, -len * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ell(ctx, -len, -len * 0.52, 5, 4.4, '#fffbe0');
       ctx.restore();
     };
-    drawTail(0.55, 40, lavender, gold);
-    drawTail(0.2, 48, whiteD, gold);
-    drawTail(-0.2, 44, whiteD, '#ffe9a0');
-
-    // Corps de renard
-    ell(ctx, -8, -6 + bob, 24, 15, white);
-    ell(ctx, -8, -2 + bob, 18, 9, whiteD);
-    ell(ctx, -10, -12 + bob, 16, 6, lavender, -0.1);
+    drawTail(0.62, 44, lavender, orange);
+    drawTail(0.28, 52, whiteD, gold);
+    drawTail(-0.1, 48, whiteD, '#ffe9a0');
+    // Corps de renard élancé
+    ell(ctx, -8, -28, 26, 14, white, -0.04);
+    ell(ctx, -8, -24, 20, 8, whiteD);
+    ell(ctx, -12, -34, 16, 6, lavender, -0.1);
     // Pattes fines
-    ctx.strokeStyle = whiteD;
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = white;
+    ctx.lineWidth = 6.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-18, 4);
-    ctx.lineTo(-20, 14);
-    ctx.moveTo(-8, 6);
-    ctx.lineTo(-8, 15);
-    ctx.moveTo(6, 6);
-    ctx.lineTo(8, 15);
-    ctx.moveTo(14, 4);
-    ctx.lineTo(18, 14);
+    ctx.moveTo(-19, -18);
+    ctx.lineTo(-23, -2);
+    ctx.moveTo(-9, -16);
+    ctx.lineTo(-8, 0);
+    ctx.moveTo(4, -16);
+    ctx.lineTo(6, 0);
+    ctx.moveTo(14, -19);
+    ctx.lineTo(18, -2);
     ctx.stroke();
-    ell(ctx, -20, 15, 4.4, 2.6, dark);
-    ell(ctx, -8, 16, 4.4, 2.6, dark);
-    ell(ctx, 8, 16, 4.4, 2.6, dark);
-    ell(ctx, 18, 15, 4.4, 2.6, dark);
-
-    // Tete de renard
-    var hx = 20, hy = -16 + bob;
+    ell(ctx, -24, 0, 5, 2.8, dark);
+    ell(ctx, -8, 1, 5, 2.8, dark);
+    ell(ctx, 6, 1, 5, 2.8, dark);
+    ell(ctx, 19, 0, 5, 2.8, dark);
+    // Poitrail touffu
+    ell(ctx, 12, -30, 11, 12, white, 0.1);
+    // Tête de renard
+    var hx = 24, hy = -44;
+    ctx.save();
+    ctx.translate(hx, hy);
     // Oreilles pointues
     ctx.fillStyle = white;
     ctx.beginPath();
-    ctx.moveTo(hx - 12, hy - 6);
-    ctx.lineTo(hx - 12, hy - 24);
-    ctx.lineTo(hx - 1, hy - 12);
+    ctx.moveTo(-14, -4);
+    ctx.lineTo(-17, -30);
+    ctx.lineTo(-2, -14);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(hx + 4, hy - 12);
-    ctx.lineTo(hx + 13, hy - 23);
-    ctx.lineTo(hx + 14, hy - 6);
+    ctx.moveTo(2, -14);
+    ctx.lineTo(15, -31);
+    ctx.lineTo(17, -5);
     ctx.closePath();
     ctx.fill();
-    ell(ctx, hx - 9, hy - 15, 3.4, 5, red, -0.2);
-    ell(ctx, hx + 10, hy - 14, 3, 4.4, red, 0.2);
-    // Tete
-    ell(ctx, hx, hy, 15, 12, white);
-    ell(ctx, hx + 5, hy + 3, 10, 8, whiteD);
-    ell(ctx, hx + 14, hy + 4, 4.4, 3.4, whiteD);
-    ell(ctx, hx + 17, hy + 4, 2.6, 2, dark);
+    // Intérieur rose des oreilles
+    ctx.fillStyle = pink;
+    ctx.beginPath();
+    ctx.moveTo(-12, -9);
+    ctx.lineTo(-14, -24);
+    ctx.lineTo(-5, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(6, -14);
+    ctx.lineTo(13, -25);
+    ctx.lineTo(14, -10);
+    ctx.closePath();
+    ctx.fill();
+    // Museau allongé
+    ctx.fillStyle = white;
+    ctx.beginPath();
+    ctx.moveTo(-8, 2);
+    ctx.quadraticCurveTo(12, 10, 30, 4);
+    ctx.quadraticCurveTo(32, 1, 22, -6);
+    ctx.quadraticCurveTo(8, -14, -6, -4);
+    ctx.closePath();
+    ctx.fill();
+    // Tête
+    ell(ctx, 0, -2, 16, 14, white);
+    ell(ctx, 3, 4, 12, 8, whiteD);
+    // Nez
+    ell(ctx, 30, 3, 4, 3.2, dark);
     // Marques rouges de kitsune
-    ell(ctx, hx - 2, hy - 8, 5, 1.6, red, -0.2);
-    ell(ctx, hx + 6, hy - 9, 4.4, 1.4, red, 0.1);
-    // Yeux dores
-    ell(ctx, hx + 1, hy - 2, 4, 4.2, '#fff8e0');
-    ell(ctx, hx + 9, hy - 2, 3.8, 4, '#fff8e0');
-    ell(ctx, hx + 1.6, hy - 2, 2.2, 2.6, gold);
-    ell(ctx, hx + 9.4, hy - 2, 2.2, 2.6, gold);
-    ell(ctx, hx + 2, hy - 2, 1.2, 1.4, dark);
-    ell(ctx, hx + 9.8, hy - 2, 1.2, 1.4, dark);
-    ell(ctx, hx + 0.4, hy - 3.2, 0.7, 0.7, '#fff');
-    ell(ctx, hx + 8.4, hy - 3.2, 0.7, 0.7, '#fff');
-    ell(ctx, hx + 4, hy + 5, 3, 1.8, 'rgba(242,176,208,.55)');
+    ell(ctx, -1, -12, 6.4, 2, red, -0.2);
+    ell(ctx, 9, -12, 5.4, 1.8, red, 0.1);
+    // Yeux dorés en amande
+    ell(ctx, 2, -3, 4.4, 4.6, '#fff8e0');
+    ell(ctx, 12, -4, 4, 4.2, '#fff8e0');
+    ell(ctx, 2.8, -3, 2.4, 2.8, gold);
+    ell(ctx, 12.6, -4, 2.2, 2.6, gold);
+    ell(ctx, 3.2, -3, 1.2, 1.5, dark);
+    ell(ctx, 13, -4, 1.2, 1.5, dark);
+    ell(ctx, 1.6, -4.2, 0.7, 0.7, '#fff');
+    ell(ctx, 11.4, -5.2, 0.7, 0.7, '#fff');
+    // Sourire
     ctx.strokeStyle = dark;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(hx + 5, hy + 5, 3, 0.25, Math.PI - 0.25);
+    ctx.moveTo(24, 6);
+    ctx.quadraticCurveTo(19, 9, 13, 7);
     ctx.stroke();
-    // Petite flamme-feu follet au-dessus de la tete
-    var fx = hx + 2, fy = hy - 26 + Math.sin(t * 3) * 1.6;
+    // Flamme-feu follet au-dessus de la tête
+    var fx = 4, fy = -30 + Math.sin(t * 3) * 1.6;
     ctx.fillStyle = 'rgba(255,233,160,.85)';
     ctx.beginPath();
     ctx.moveTo(fx - 4, fy + 2);
@@ -464,6 +525,7 @@
     ctx.closePath();
     ctx.fill();
     ell(ctx, fx, fy, 2, 2.4, '#fffbe0');
+    ctx.restore();
     ctx.restore();
   };
 })(window.SC);

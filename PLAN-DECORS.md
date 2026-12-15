@@ -1,6 +1,6 @@
 # Plan de développement — les 8 décors manquants
 
-Document de travail pour ajouter à Sono-animaux les environnements **Jungle, Océan, Banquise, Désert, Lac, Grandes profondeurs, Forêt, Ferme, Noël et Halloween**.
+Document de travail pour ajouter à Sono-animaux les environnements **Lac, Désert, Jungle, Noël, Halloween** (livrés), puis **Banquise, Océan, Grandes profondeurs, Maison, Préhistoire, Montagne, Imaginaire et Microcosmos** (restants).
 
 > **Site de référence pour l'implémentation : https://shhclass.com/fr/** — il présente notamment le décor **Noël** (village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige, 21 visiteurs). Le décor **Halloween** est une proposition originale (§4.10).
 > Il sert de référence pour l'organisation des décors, les ambiances et les fonctionnalités attendues. Les listes d'espèces par décor ont été identifiées à partir de son contenu (données factuelles : noms d'animaux et d'environnements). Tous les dessins, animations, textes, descriptions et éléments de décor sont **créés de façon originale** pour Sono-animaux (canvas 2D, style plat, sans asset externe).
@@ -62,6 +62,9 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
 
 - **Champs de scène** (`SC.registerScene`) : `aquatic: true` (pas d'ombre par défaut, rayons/caustiques/bulles automatiques), `dark: true`, `night: true` (nuit forcée pour ce décor), `shadows` (défaut `false` si aquatic/dark), `particles` (une config ou un tableau), `perchSpots: [{ x, y }]` (fractions de l'écran), `ambience` (nom du preset sonore, défaut = id du décor), `castLabel` / `castOne` (libellé des habitants pour le HUD et l'album, ex. `'créatures'` / `'créature'` ; par défaut `animaux` / `animal`). `rowCover` est optionnel.
 - **`env` transmis à `backdrop` / `foreground` / `rowCover`** : `{ W, H, t, baseScale, panX, night, dark, aquatic }` ; `night` tient compte du Mode Nuit utilisateur **et** de `scene.night`.
+- **Cachettes multiples (`scene.hides`)** : optionnel ; sinon le moteur dérive automatiquement des cachettes depuis les `hideX`/`burrowX` des animaux (type selon `motion`, capacité 2 pour les petits animaux, taille max héritée). Format explicite : `[{ x, row, type: 'ground'|'burrow'|'water'|'air', cap, maxSize, minSize, only: ['id'], fav: ['id'] }]`. Le moteur choisit la cachette compatible la plus proche (préférence `fav`/propriétaire), évite les cachettes pleines et bascule sur un bord d'écran si aucune n'est libre ; il réattribue une cachette après un bruit. Les animaux `fly`/`climb` gardent leur entrée dédiée.
+- **Micro‑scènes muettes (automatiques)** : toutes les 6–12 s, si au moins un animal est sorti, le moteur lance une petite scène sans son (discussion entre deux animaux avec bulles `? ! ♪ ♥`, chant, câlin, sieste `Z`, collation `feuille`, eau `goutte`) ; elle est interrompue dès qu'un participant se cache ou que la partie s'arrête.
+- **Finale de décor (`scene.finale`)** : optionnel `{ at: 0.8, duration: 7, toast: '…', draw: function (ctx, env, progress) {} }`, déclenchée une fois quand `phase >= at` (exemple : le traîneau du Père Noël sur `noel`).
 - **Champs animal** :
   - `motion: 'ground'` (défaut), `'swim'`, `'fly'`, `'burrow'`, `'climb'`, `'float'` (flottement vertical lent, `air`, `floatSpeed`, `floatBob`, `floatSway`, `floatScale`).
   - `ground` : `hideX` (glissement horizontal depuis derrière un occultant).
@@ -72,7 +75,7 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
   - `glow` : couleur (`'#7ff3ff'`) ou `{ color, radius, intensity, speed }` pour un halo bioluminescent pulsant.
   - `where` et `fact` : textes de la fiche enrichie (« Où le voir » + petit fait), affichés dans la fiche au clic et dans l'album.
 - **Helpers de dessin (`SC.draw`)** : `waterRays(ctx, env, t, opts)`, `caustics`, `bubbles`, `kelp(ctx, x, baseY, h, t, phase, color)`, `aurora(ctx, env, t, opts)`, `glow(ctx, x, y, r, color, alpha)`, `particles(ctx, env, t, configs)`.
-- **Particules** (`scene.particles` ou `SC.draw.particles`) : `{ type, count, seed, color, color2, size, speed, opacity, when: 'night' | 'day' }` avec `fireflies`, `snow`, `sand`, `plankton`, `embers`, `petals`, `leaves`, `motes`.
+- **Particules** (`scene.particles` ou `SC.draw.particles`) : `{ type, count, seed, color, color2, size, speed, opacity, when: 'night' | 'day' }` avec `fireflies`, `snow`, `sand`, `plankton`, `embers`, `petals`, `leaves`, `motes`, `pollen`, `sparkles`.
 - **Ambiance sonore procédurale** (`js/ambience.js`) : presets `savane`, `ferme`, `foret`, `lac`, `desert`, `jungle`, `banquise`, `ocean`, `abysses` (alias `profondeurs`), `noel`, `halloween`, à base de bruit filtré et d'oscillateurs Web Audio, sans fichier audio.
 
 ---
@@ -91,11 +94,6 @@ Les évolutions P0/P1 et les finitions P2 (sons procéduraux, fiche enrichie) so
 | 8 | Grandes profondeurs | `abysses` | 21 | Nuit totale, bioluminescence, cheminées, épave |
 | 9 | Noël | `noel` | 21 | Village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau, bonhomme de neige ; `night`, neige, lumières chaudes |
 | 10 | Halloween | `halloween` | 21 | Monstres et décor d'Halloween **gentils et rigolos** (pas effrayants) : citrouilles souriantes, manoir facétieux, arbres tordus, toiles d'araignées, lanternes ; `night`, lumières orange/violettes |
-| 11 | Microcosmos | `microcosmos` | 15 | Jardin vu à hauteur d'insecte : herbes géantes, fleurs, rosée, pollen, bokeh ; `fly`/`climb` |
-| 12 | Maison | `maison` | 15 | Maison de campagne et jardin enchanté au crépuscule fixe : fenêtres chaudes, pommier, cheminée ; halos/braises, `fly`/`float`/`burrow` |
-| 13 | Montagne | `montagne` | 18 | Alpage et falaises : sommets enneigés, torrent, edelweiss ; `climb`/`fly`/`burrow` |
-| 14 | Imaginaire | `imaginaire` | 16 | Îles flottantes et forêt de cristal : licorne, baleine des cieux, halos ; `fly`/`float` |
-| 15 | Préhistoire | `prehistoire` | 24 | Vallée volcanique : dinosaures, ptérosaures, reptiles marins, fougères géantes ; `fly`/`swim` |
 
 Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
@@ -754,13 +752,8 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | 9 | Finitions transverses (sons procéduraux, fiche « où le voir », équilibrage) | P2 | 1–2 | ✅ fait (moteur, contenus existants) |
 | 10 | Noël (21 visiteurs) | neige, lumières, ambiance `noel` | 2 | ✅ fait |
 | 11 | Halloween (21 créatures) | `night`, `glow`, particules, ambiance `halloween` | 2 | ✅ fait |
-| 12 | Microcosmos (15) | pollen/rosée, `fly`/`climb`, ambiance `microcosmos` | 1–2 | ✅ fait |
-| 13 | Maison (15) | crépuscule fixe, halos/braises, `fly`/`float`/`burrow`, ambiance `maison` | 1–2 | ✅ fait |
-| 14 | Montagne (18) | `climb`, `fly`, `burrow`, neige/torrent, ambiance `montagne` | 1–2 | ✅ fait |
-| 15 | Imaginaire (16) | `fly`/`float`, halos, particules, ambiance `imaginaire` | 1–2 | ✅ fait |
-| 16 | Préhistoire (24) | volcan, braises, `fly`/`swim`, ambiance `prehistoire` | 2–3 | ✅ fait |
 
-Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit.
+Chaque étape se termine par : `node --check` sur tous les JS, test headless Edge (accueil, sélection du décor, partie en bruit simulé jusqu'à 100 % de l'album, fuite au bruit, album, mobile 390×844, zéro erreur console), puis commit. Pendant l'alignement moteur (branche `brunothesatellite/analyse-moteur`), les décors restent sur `main` sans modifier le cœur `js/app.js`/`js/core.js` au-delà des ajouts de scripts et de `plannedScenes`.
 
 ---
 

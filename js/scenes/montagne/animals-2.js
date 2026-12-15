@@ -314,78 +314,86 @@
   SC.draw.tetras = function (ctx, t, mood) {
     var bob = Math.sin(t * 2.4) * 1.0 * mood;
     var look = Math.sin(t * 1.4) * 0.12 * mood;
+    var sway = Math.sin(t * 1.6) * 0.05 * mood;
     var black = '#2f303a', blackD = '#1f2028', blackL = '#4f5464', sheen = '#4a6a7a', white = '#f2efe6', red = '#d9483a', dark = '#101018', beak = '#2f2a2a';
 
     ctx.save();
-    ctx.translate(0, -24 + bob);
-    // Grande queue en lyre
+    ctx.translate(0, -4 + bob);
+    // Grande queue en lyre (deux plumes recourbées vers le haut)
     ctx.save();
-    ctx.translate(-16, 4);
-    ctx.rotate(0.2 + Math.sin(t * 1.6) * 0.04);
+    ctx.translate(-18, -20);
+    ctx.rotate(-0.08 + sway);
     ctx.strokeStyle = blackD;
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-14, -4, -26, -18, -22, -32);
+    ctx.bezierCurveTo(-18, -12, -34, -28, -30, -46);
+    ctx.bezierCurveTo(-28, -54, -40, -58, -46, -50);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(0, 2);
-    ctx.bezierCurveTo(-16, 8, -26, 18, -20, 30);
+    ctx.moveTo(2, 2);
+    ctx.bezierCurveTo(-14, 2, -32, -8, -38, -22);
+    ctx.bezierCurveTo(-40, -30, -50, -30, -52, -22);
     ctx.stroke();
     ctx.strokeStyle = black;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.4;
     ctx.beginPath();
-    ctx.moveTo(-22, -32);
-    ctx.quadraticCurveTo(-30, -24, -32, -14);
-    ctx.moveTo(-20, 30);
-    ctx.quadraticCurveTo(-28, 22, -30, 12);
+    ctx.moveTo(-30, -46);
+    ctx.quadraticCurveTo(-38, -40, -42, -32);
+    ctx.moveTo(-38, -22);
+    ctx.quadraticCurveTo(-44, -16, -48, -8);
     ctx.stroke();
     ctx.restore();
+    // Queue secondaire en éventail
+    ctx.fillStyle = blackD;
+    for (var f = 0; f < 4; f++) {
+      var a = 2.2 + f * 0.24;
+      ell(ctx, -20 + Math.cos(a) * 16, -24 + Math.sin(a) * 16, 14, 4.2, f % 2 ? blackD : black, a + 1.57);
+    }
     // Corps rond
-    ell(ctx, -2, 2, 22, 17, black);
-    ell(ctx, -4, 6, 17, 12, blackL);
-    ell(ctx, -8, -6, 14, 7, sheen, -0.2);
-    // Aile repliee avec bande blanche
-    ell(ctx, -8, 4, 16, 9, blackD, 0.25);
-    ell(ctx, -10, 4, 11, 3, white, 0.3);
-    // Tete
+    ell(ctx, 0, -28, 24, 18, black);
+    ell(ctx, -2, -24, 18, 12, blackL);
+    ell(ctx, -6, -38, 15, 7, sheen, -0.2);
+    // Aile repliée avec bande blanche
+    ell(ctx, -6, -26, 18, 10, blackD, 0.25);
+    ell(ctx, -9, -25, 12, 3.2, white, 0.25);
+    // Tête
     ctx.save();
-    ctx.translate(17, -16);
+    ctx.translate(19, -44);
     ctx.rotate(look);
     ell(ctx, 0, 0, 13, 11, black);
-    ell(ctx, -2, -4, 8, 4, sheen, -0.2);
-    // Oeil
-    ell(ctx, 5, -2, 3.4, 3.6, '#f7f4ec');
-    ell(ctx, 5.6, -2, 2, 2.2, dark);
-    ell(ctx, 5, -3, 0.7, 0.7, '#fff');
+    ell(ctx, -2, -4, 9, 4.4, sheen, -0.2);
+    // Œil
+    ell(ctx, 5, -2, 4, 4.2, '#f7f4ec');
+    ell(ctx, 5.8, -2, 2.2, 2.4, dark);
+    ell(ctx, 5, -3.2, 0.8, 0.8, '#fff');
     // Sourcil rouge vif
-    ell(ctx, 5, -7, 5.4, 2, red, 0.15);
-    ell(ctx, 2, -6, 3.4, 1.6, red, 0.3);
+    ell(ctx, 5, -8, 6, 2.2, red, 0.18);
+    ell(ctx, 1.4, -7, 3.8, 1.8, red, 0.32);
     // Bec court
     ctx.fillStyle = beak;
     ctx.beginPath();
     ctx.moveTo(10, -1);
-    ctx.lineTo(18, 1);
-    ctx.lineTo(10, 4);
+    ctx.lineTo(19, 1);
+    ctx.lineTo(10, 4.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-    // Pattes emplumees
+    // Pattes emplumées
     ctx.strokeStyle = '#4a4040';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-4, 16);
-    ctx.lineTo(-4, 24);
-    ctx.moveTo(6, 16);
-    ctx.lineTo(6, 24);
+    ctx.moveTo(-5, -12);
+    ctx.lineTo(-5, -2);
+    ctx.moveTo(7, -12);
+    ctx.lineTo(7, -2);
     ctx.stroke();
-    ell(ctx, -4, 25, 4.4, 2.2, '#2f2a2a');
-    ell(ctx, 6, 25, 4.4, 2.2, '#2f2a2a');
+    ell(ctx, -5, -1, 5.4, 2.4, '#2f2a2a');
+    ell(ctx, 7, -1, 5.4, 2.4, '#2f2a2a');
     ctx.restore();
   };
-
   SC.draw.mouflon = function (ctx, t, mood) {
     var bob = Math.sin(t * 2.2) * 0.8 * mood;
     var ear = Math.sin(t * 2.2) * 0.08 * mood;

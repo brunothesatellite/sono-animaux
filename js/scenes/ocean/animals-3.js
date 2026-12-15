@@ -23,19 +23,23 @@
     ell(ctx, 0, -24, 27, 23, tan);
     ell(ctx, 0, -20, 22, 16, light);
     ell(ctx, -2, -32, 19, 11, tanD);
-    // Petits pics
+    // Petits pics rayonnant autour du corps
     ctx.strokeStyle = tanD;
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
-    for (var i = 0; i < 10; i++) {
-      var a = i * Math.PI / 5 + 0.3;
-      var rx = Math.cos(a) * 25;
-      var ry = Math.sin(a) * 21 - 24;
+    for (var i = 0; i < 14; i++) {
+      var a = i * Math.PI * 2 / 14 + 0.15;
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var bx = ca * 27 * 0.84;
+      var by = -24 + sa * 23 * 0.84;
+      var ext = i % 2 ? 1.16 : 1.11;
+      var tx = ca * 27 * ext;
+      var ty = -24 + sa * 23 * ext;
       ctx.beginPath();
-      ctx.moveTo(rx * 0.88, (ry + 24) * 0.88 - 2);
-      ctx.lineTo(rx * 1.1, (ry + 24) * 1.1 - 24);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(tx, ty);
       ctx.stroke();
-      ell(ctx, rx * 1.1, (ry + 24) * 1.1 - 24, 1.6, 1.6, tanD);
+      ell(ctx, tx, ty, 1.7, 1.7, tanD);
     }
     // Taches
     ell(ctx, -10, -32, 3.4, 2.6, tanD, 0.2);
@@ -279,83 +283,90 @@
     var fin = Math.sin(t * 2.4) * 0.08 * mood;
     var grey = '#7f8f9e', greyD = '#5f6f7e', greyL = '#b8c6d0', belly = '#e8eef2', dark = '#2f3a46';
 
-    // Grande queue en T
     ctx.save();
-    ctx.translate(-34, -28);
+    ctx.translate(0, -2);
+    // Grande queue en croissant
+    ctx.save();
+    ctx.translate(-48, -30);
     ctx.rotate(wag);
     ctx.fillStyle = greyD;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-18, -22, -36, -20);
-    ctx.quadraticCurveTo(-26, -4, -30, 4);
-    ctx.quadraticCurveTo(-18, 22, -34, 24);
-    ctx.quadraticCurveTo(-14, 14, 0, 0);
+    ctx.moveTo(4, 0);
+    ctx.quadraticCurveTo(-14, -26, -34, -30);
+    ctx.quadraticCurveTo(-24, -12, -26, -2);
+    ctx.quadraticCurveTo(-24, 8, -34, 26);
+    ctx.quadraticCurveTo(-14, 22, 4, 4);
     ctx.closePath();
     ctx.fill();
-    ell(ctx, -14, -3, 12, 4, grey, 0.5);
+    ctx.fillStyle = grey;
+    ctx.beginPath();
+    ctx.moveTo(-4, -2);
+    ctx.quadraticCurveTo(-18, -16, -28, -24);
+    ctx.quadraticCurveTo(-20, -10, -14, -2);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
-
     // Aileron dorsal
     ctx.fillStyle = greyD;
     ctx.beginPath();
-    ctx.moveTo(-8, -46);
-    ctx.quadraticCurveTo(2, -76 + fin * 20, 18, -48);
+    ctx.moveTo(-12, -46);
+    ctx.quadraticCurveTo(-2, -80 + fin * 12, 18, -48);
+    ctx.quadraticCurveTo(2, -54, -12, -46);
     ctx.closePath();
     ctx.fill();
-    ell(ctx, 2, -58, 6, 3, grey, -0.3);
-
-    // Nageoires pectorales
-    ell(ctx, 4, -12, 16, 5, greyD, 0.45 + fin);
-    ell(ctx, -8, -14, 12, 4, grey, 0.35 + fin);
-
-    // Corps
-    ell(ctx, -2, -29, 40, 19, grey);
-    ell(ctx, -2, -24, 33, 11, belly);
-    ell(ctx, -6, -36, 28, 11, greyL);
+    ell(ctx, 0, -60, 4, 10, greyL, 0.35);
+    // Corps fuselé
+    ell(ctx, -8, -32, 44, 19, grey);
+    ell(ctx, -8, -26, 36, 10, belly);
+    ell(ctx, -14, -40, 30, 10, greyL, -0.03);
+    // Nageoire pectorale
+    ell(ctx, -2, -16, 18, 5.4, greyD, 0.42 + fin);
+    ell(ctx, -4, -17, 12, 3.2, grey, 0.42);
+    ell(ctx, -20, -12, 9, 3, greyD, 0.3);
     // Branchies
-    ctx.strokeStyle = 'rgba(60,80,96,.55)';
+    ctx.strokeStyle = 'rgba(60,80,96,.5)';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       ctx.beginPath();
-      ctx.moveTo(8 + i * 4, -36);
-      ctx.quadraticCurveTo(11 + i * 4, -29, 8 + i * 4, -21);
+      ctx.moveTo(10 + i * 4, -40);
+      ctx.quadraticCurveTo(13 + i * 4, -32, 10 + i * 4, -24);
       ctx.stroke();
     }
-
-    // Tete en marteau
-    var hx = 40, hy = -29;
-    ell(ctx, hx - 2, hy, 10, 14, grey);
-    ell(ctx, hx + 4, hy, 9, 26, grey);
-    ell(ctx, hx + 10, hy, 7, 24, greyD);
-    ell(ctx, hx + 16, hy, 8, 22, grey);
-    ell(ctx, hx + 12, hy + 2, 6, 16, '#a8b6c2');
+    // Cou rétréci vers la tête
+    ell(ctx, 32, -32, 14, 11, grey);
+    ell(ctx, 32, -27, 12, 6, belly);
+    // Tête en marteau : large travers vertical
+    var hx = 48, hy = -32;
+    ell(ctx, hx, hy - 27, 9, 8, greyD, 0.1);
+    ell(ctx, hx, hy + 27, 9, 8, greyD, -0.1);
+    SC.rr(ctx, hx - 8, hy - 29, 18, 58, 9, grey);
+    SC.rr(ctx, hx + 1, hy - 28, 9, 56, 4.5, greyD);
+    SC.rr(ctx, hx - 4, hy - 25, 5, 50, 2.5, '#9eafbd');
     // Yeux aux extrémités du marteau
-    ell(ctx, hx + 18, hy - 17, 4.6, 5, '#f2d44a');
-    ell(ctx, hx + 18.6, hy - 17, 2.2, 3, dark);
-    ell(ctx, hx + 17.4, hy - 18.4, 0.9, 0.9, '#fff');
-    ell(ctx, hx + 18, hy + 17, 4.6, 5, '#f2d44a');
-    ell(ctx, hx + 18.6, hy + 17, 2.2, 3, dark);
-    ell(ctx, hx + 17.4, hy + 15.6, 0.9, 0.9, '#fff');
-    // Narines et sourire sur le bord avant
-    ell(ctx, hx + 22, hy - 9, 1.8, 1.4, dark);
-    ell(ctx, hx + 22, hy + 9, 1.8, 1.4, dark);
+    ell(ctx, hx + 4, hy - 27, 3.8, 4.2, '#f2d44a');
+    ell(ctx, hx + 4.6, hy - 27, 1.8, 2.4, dark);
+    ell(ctx, hx + 4, hy - 28.4, 0.8, 0.8, '#fff');
+    ell(ctx, hx + 4, hy + 27, 3.8, 4.2, '#f2d44a');
+    ell(ctx, hx + 4.6, hy + 27, 1.8, 2.4, dark);
+    ell(ctx, hx + 4, hy + 25.6, 0.8, 0.8, '#fff');
+    // Narines sur le bord avant
+    ell(ctx, hx + 9, hy - 12, 1.6, 1.3, dark);
+    ell(ctx, hx + 9, hy + 12, 1.6, 1.3, dark);
+    // Bouche discrète
     ctx.strokeStyle = '#4a5a68';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(hx + 22, hy - 4);
-    ctx.quadraticCurveTo(hx + 26, hy, hx + 22, hy + 4);
+    ctx.moveTo(hx - 2, hy + 12);
+    ctx.quadraticCurveTo(hx + 4, hy + 14, hx + 8, hy + 11);
     ctx.stroke();
-    // Petits points de peau
-    ell(ctx, -16, -34, 3, 2, greyD, 0.2);
-    ell(ctx, -10, -30, 2.4, 1.8, greyD, 0);
-    ell(ctx, 0, -35, 2.2, 1.6, greyD, 0.2);
     // Rides d'eau
-    ctx.strokeStyle = 'rgba(220,248,255,.25)';
+    ctx.strokeStyle = 'rgba(220,248,255,.22)';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-52, -8);
-    ctx.quadraticCurveTo(-40, -5, -28, -8);
+    ctx.moveTo(-62, -12);
+    ctx.quadraticCurveTo(-48, -8, -34, -12);
     ctx.stroke();
+    ctx.restore();
   };
 })(window.SC);

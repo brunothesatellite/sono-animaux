@@ -398,10 +398,168 @@
           var rm = baseSize * p.r * p.z * (0.6 + env.baseScale * 0.4);
           a = opacity * (0.3 + 0.4 * Math.max(0, Math.sin(t * 0.6 * p.v + p.p)));
           if (a > 0.03) ell(ctx, x, y, rm, rm, rgba(color, a));
+        } else if (type === 'pollen') {
+          x = ((p.x + t * 0.012 * p.d * p.v * speed) % 1 + 1) % 1 * W - pan * 0.03;
+          x += Math.sin(t * 0.45 * p.v + p.p) * W * 0.015;
+          y = ((p.y + t * 0.008 * p.v * speed) % 1 + 1) % 1 * H;
+          y += Math.sin(t * 0.6 * p.v + p.p) * H * 0.018;
+          var rp = baseSize * p.r * p.z * (0.55 + env.baseScale * 0.3);
+          a = opacity * (0.35 + 0.45 * Math.max(0, Math.sin(t * 0.9 * p.v + p.p)));
+          if (a > 0.03) {
+            glow(ctx, x, y, rp * 3, color, a * 0.35);
+            ell(ctx, x, y, rp, rp * 0.8, rgba(color2, a));
+          }
+        } else if (type === 'sparkles') {
+          x = p.x * W - pan * 0.04;
+          y = p.y * H;
+          var tw = Math.max(0, Math.sin(t * (0.8 + p.v) * speed + p.p));
+          a = opacity * tw;
+          if (a > 0.05) {
+            var rs = baseSize * p.r * p.z * (1 + 1.6 * tw);
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(t * 0.2 * p.d + p.p);
+            ctx.fillStyle = rgba(color, a);
+            ctx.beginPath();
+            ctx.moveTo(0, -rs * 2.2);
+            ctx.quadraticCurveTo(rs * 0.25, -rs * 0.25, rs * 2.2, 0);
+            ctx.quadraticCurveTo(rs * 0.25, rs * 0.25, 0, rs * 2.2);
+            ctx.quadraticCurveTo(-rs * 0.25, rs * 0.25, -rs * 2.2, 0);
+            ctx.quadraticCurveTo(-rs * 0.25, -rs * 0.25, 0, -rs * 2.2);
+            ctx.fill();
+            ctx.restore();
+          }
         }
       }
       ctx.restore();
     }
+  }
+
+  function shadeColor(color, amt) {
+    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) return '#4a3a28';
+    var n = parseInt(color.slice(1), 16);
+    var r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) + 255 * amt)));
+    var g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) + 255 * amt)));
+    var b = Math.max(0, Math.min(255, Math.round((n & 255) + 255 * amt)));
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+  }
+
+  // Mesure la boîte englobante du dessin d'un oiseau pour placer les ailes à l'épaule.
+  function measureWingAnchor(d) {
+    if (d._wingAnchor) return d._wingAnchor;
+    var res = { x: 0, y: -34, w: 44, h: 60 };
+    try {
+      var cv = document.createElement('canvas');
+      cv.width = 1024;
+      cv.height = 1024;
+      var c = cv.getContext('2d', { willReadFrequently: true });
+      c.save();
+      c.translate(512, 800);
+      c.lineJoin = 'round';
+      d.draw(c, 0.8, 1, true);
+      c.restore();
+      var data = c.getImageData(0, 0, 1024, 1024).data;
+      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, count = 0;
+      for (var y = 0; y < 1024; y += 2) {
+        var row = y * 1024 * 4;
+        for (var x = 0; x < 1024; x += 2) {
+          if (data[row + x * 4 + 3] > 24) {
+            count++;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (count > 20) {
+        var left = minX - 512;
+        var right = maxX - 512;
+        var top = minY - 800;
+        var bottom = maxY - 800;
+        var bw = Math.max(8, right - left);
+        var bh = Math.max(8, bottom - top);
+        res = { x: left + bw * 0.5, y: top + bh * 0.33, w: bw, h: bh };
+      }
+    } catch (e) {}
+    d._wingAnchor = res;
+    return res;
+  }
+
+  // Ailes d'oiseau génériques : deux ailes emplumées attachées au dos, avec battement.
+  function birdWings(ctx, t, o) {
+    o = o || {};
+    var span = o.span || 42;
+    var rate = o.rate || 1.8;
+    var amp = o.amp !== undefined ? o.amp : 0.5;
+    var phase = o.phase || 0;
+    var ox = o.x || 0;
+    var oy = o.y !== undefined ? o.y : -4;
+    var color = o.color || '#6a5038';
+    var colorDark = o.dark || shadeColor(color, -0.2);
+    var tip = o.tip || null;
+    var glide = o.glide !== undefined ? o.glide : 0.06;
+    var flap = Math.sin(t * rate + phase);
+    var sweep = 0.12 + glide + flap * amp * 0.42;
+    var chord = span * (o.chord || 0.30);
+    var feathers = o.feathers !== false;
+    ctx.save();
+    ctx.translate(ox, oy);
+    for (var s = -1; s <= 1; s += 2) {
+      ctx.save();
+      ctx.scale(s, 1);
+      ctx.translate(3, 0);
+      ctx.rotate(-sweep);
+      var L = span * (s < 0 ? 1.04 : 1);
+      ctx.fillStyle = s < 0 ? colorDark : color;
+      ctx.beginPath();
+      ctx.moveTo(0, -chord * 0.45);
+      ctx.quadraticCurveTo(L * 0.28, -chord * 1.25, L * 0.72, -chord * 0.95);
+      ctx.quadraticCurveTo(L * 0.9, -chord * 0.82, L * 1.02, -chord * 0.32 - flap * chord * 0.12);
+      if (feathers) {
+        ctx.quadraticCurveTo(L * 0.92, chord * 0.02, L * 0.84, chord * 0.1);
+        ctx.quadraticCurveTo(L * 0.88, chord * 0.34, L * 0.7, chord * 0.36);
+        ctx.quadraticCurveTo(L * 0.72, chord * 0.58, L * 0.52, chord * 0.55);
+        ctx.quadraticCurveTo(L * 0.5, chord * 0.78, L * 0.3, chord * 0.66);
+        ctx.quadraticCurveTo(L * 0.14, chord * 0.58, 0, chord * 0.28);
+      } else {
+        ctx.quadraticCurveTo(L * 0.86, chord * 0.35, L * 0.7, chord * 0.24);
+        ctx.quadraticCurveTo(L * 0.5, chord * 0.65, L * 0.34, chord * 0.35);
+        ctx.quadraticCurveTo(L * 0.2, chord * 0.7, 0, chord * 0.28);
+      }
+      ctx.closePath();
+      ctx.fill();
+      if (tip) {
+        ctx.fillStyle = tip;
+        ctx.beginPath();
+        ctx.moveTo(L * 0.68, -chord * 0.92);
+        ctx.quadraticCurveTo(L * 0.9, -chord * 0.82, L * 1.02, -chord * 0.32 - flap * chord * 0.12);
+        ctx.quadraticCurveTo(L * 0.92, chord * 0.02, L * 0.84, chord * 0.1);
+        ctx.quadraticCurveTo(L * 0.78, chord * 0.3, L * 0.66, chord * 0.34);
+        ctx.quadraticCurveTo(L * 0.72, -chord * 0.2, L * 0.68, -chord * 0.92);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (feathers) {
+        ctx.strokeStyle = 'rgba(40,28,16,.22)';
+        ctx.lineWidth = Math.max(1, chord * 0.08);
+        for (var k = 0; k < 3; k++) {
+          var u = 0.3 + k * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(L * u, -chord * 0.2);
+          ctx.quadraticCurveTo(L * (u + 0.1), chord * 0.18, L * (u + 0.12), chord * 0.5);
+          ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.14)';
+      ctx.lineWidth = Math.max(1, chord * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(L * 0.06, -chord * 0.55);
+      ctx.quadraticCurveTo(L * 0.3, -chord * 1.12, L * 0.68, -chord * 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   var SC = global.SC = global.SC || {};
@@ -419,4 +577,7 @@
   SC.draw.kelp = kelp;
   SC.draw.aurora = aurora;
   SC.draw.particles = particleField;
+  SC.draw.birdWings = birdWings;
+  SC.draw.measureWingAnchor = measureWingAnchor;
+  SC.draw.montagneWings = birdWings;
 })(window);

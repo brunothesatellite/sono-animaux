@@ -9,6 +9,10 @@
 
     ctx.save();
     ctx.translate(0, -30 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 50, rate: 1.45, amp: 0.48,
+      color: '#8a6a42', dark: '#6f5232', tip: '#4f3a28', y: -3
+    });
     // Queue courte
     ctx.save();
     ctx.translate(-16, 12);
@@ -20,17 +24,6 @@
     ell(ctx, 0, 4, 24, 21, tawny);
     ell(ctx, 0, 8, 18, 15, tawnyL);
     ell(ctx, -2, -4, 18, 9, tawnyD, -0.1);
-    // Aile repliee
-    ell(ctx, -8, 4, 19, 12, tawnyD, 0.25);
-    ell(ctx, -8, 2, 14, 6, tawny, 0.25);
-    ctx.strokeStyle = 'rgba(70,50,30,.35)';
-    ctx.lineWidth = 1.6;
-    for (var i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-18 + i * 6, 2 + i * 2);
-      ctx.lineTo(-12 + i * 6, 14 + i * 1.4);
-      ctx.stroke();
-    }
     // Collerette de duvet blanc
     ell(ctx, 6, -14, 15, 8, collar, 0.2);
     ell(ctx, 2, -10, 12, 6, collar, 0.1);
@@ -103,6 +96,10 @@
 
     ctx.save();
     ctx.translate(0, -34 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 52, rate: 1.6, amp: 0.5,
+      color: '#2f2e38', dark: '#23222a', tip: '#4f4e5c', y: -3
+    });
     // Longue queue en coin noire
     ctx.save();
     ctx.translate(-14, 14);
@@ -120,10 +117,6 @@
     ell(ctx, 0, 4, 25, 20, rusty);
     ell(ctx, 2, 8, 19, 14, rustyL);
     ell(ctx, -4, -4, 17, 8, rustyD, -0.15);
-    // Ailes noires repliees (l'engine ajoute les ailes en vol)
-    ell(ctx, -8, 6, 22, 12, black, 0.22);
-    ell(ctx, -8, 4, 16, 6, grey, 0.22);
-    ell(ctx, 10, 10, 14, 8, '#3f3e4a', 0.2);
     // Cou et tete blanches
     var hx = 19, hy = -25;
     ctx.strokeStyle = cream;
@@ -188,6 +181,10 @@
 
     ctx.save();
     ctx.translate(0, -32 + bob);
+    SC.draw.montagneWings(ctx, t, {
+      span: 54, rate: 1.75, amp: 0.52,
+      color: '#5a422e', dark: '#493524', tip: '#d9a84a', y: -3
+    });
     // Queue blanche a bout sombre
     ctx.save();
     ctx.translate(-14, 12);
@@ -205,17 +202,6 @@
     ell(ctx, 0, 4, 24, 20, brown);
     ell(ctx, 0, 8, 18, 14, brownL);
     ell(ctx, -2, -4, 17, 8, brownD, -0.1);
-    // Aile repliee
-    ell(ctx, -8, 4, 19, 12, brownD, 0.25);
-    ell(ctx, -8, 2, 14, 6, brown, 0.25);
-    ctx.strokeStyle = 'rgba(200,170,120,.35)';
-    ctx.lineWidth = 1.6;
-    for (var i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-17 + i * 5.4, 2 + i * 2);
-      ctx.lineTo(-12 + i * 5.4, 14 + i * 1.4);
-      ctx.stroke();
-    }
     // Nuque doree
     ell(ctx, 6, -14, 12, 7, goldL, 0.3);
     ell(ctx, 2, -12, 9, 5, gold, 0.2);

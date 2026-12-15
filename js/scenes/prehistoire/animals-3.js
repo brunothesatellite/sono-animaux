@@ -94,7 +94,7 @@
   SC.draw.triceratops = function (ctx, t, mood) {
     var bob = Math.sin(t * 2.6) * 0.8 * mood;
     var step = Math.sin(t * 3.4) * 0.1 * mood;
-    var green = '#8a9a6a', greenD = '#6a7a4e', greenL = '#b4c494', cream = '#f2e8cc', frill = '#c97a5a', frillD = '#a85a42', frillL = '#e89a7a', horn = '#f2ead8', dark = '#2f2a1e';
+    var green = '#8a9a6a', greenD = '#6a7a4e', greenL = '#b4c494', cream = '#f2e8cc', frill = '#c97a5a', frillD = '#a85a42', frillL = '#e89a7a', horn = '#f2ead8', hornS = '#c9bc9a', dark = '#2f2a1e';
 
     ctx.save();
     ctx.translate(0, -8);
@@ -123,62 +123,85 @@
     ell(ctx, -6, -26 + bob, 34, 11, greenL, 0.03);
     // Queue
     ell(ctx, -46, -14 + bob, 12, 7, greenD, 0.2);
-    // Tete et grande collerette
-    var hx = 42, hy = -18 + bob;
-    ell(ctx, hx, hy, 24, 19, green);
-    ell(ctx, hx + 6, hy + 6, 17, 12, cream);
-    // Collerette osseuse arrondie
+    // Grande collerette osseuse DERRIÈRE la tête
+    var hx = 40, hy = -18 + bob;
     ctx.save();
-    ctx.translate(hx - 10, hy - 4);
-    ctx.rotate(-0.12);
-    ell(ctx, -6, 0, 22, 25, frillD);
-    ell(ctx, -5, 0, 18, 21, frill);
-    ell(ctx, -5, -5, 11, 9, frillL, -0.2);
-    // Boutons sur le bord
-    for (var b = 0; b < 5; b++) {
-      var ba = -1.1 + b * 0.55;
-      ell(ctx, -6 + Math.cos(ba) * 22, Math.sin(ba) * 23, 3.4, 3.4, frillD);
+    ctx.translate(hx - 14, hy - 8);
+    ctx.rotate(-0.22);
+    ell(ctx, 0, 0, 25, 27, frillD);
+    ell(ctx, 1, 0, 21, 23, frill);
+    ell(ctx, 1, -3, 15, 17, frillL, -0.2);
+    // Bord festonné de la collerette
+    for (var b = 0; b < 7; b++) {
+      var ba = -1.25 + b * 0.42;
+      ell(ctx, Math.cos(ba) * 25, Math.sin(ba) * 27, 4, 4, frillD);
     }
+    ell(ctx, -4, -10, 4.4, 4.4, frillL, 0.2);
+    ell(ctx, -6, 8, 3.6, 3.6, frillL, -0.2);
     ctx.restore();
-    // Trois cornes
+    // Tête (joue + face)
+    ell(ctx, hx, hy, 25, 20, green);
+    ell(ctx, hx + 7, hy + 6, 18, 13, cream);
+    // Cornes sourcilières
+    ctx.fillStyle = hornS;
+    ctx.beginPath();
+    ctx.moveTo(hx - 2, hy - 12);
+    ctx.quadraticCurveTo(hx + 6, hy - 38, hx + 22, hy - 38);
+    ctx.quadraticCurveTo(hx + 12, hy - 24, hx + 10, hy - 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hx + 12, hy - 10);
+    ctx.quadraticCurveTo(hx + 28, hy - 34, hx + 42, hy - 28);
+    ctx.quadraticCurveTo(hx + 28, hy - 20, hx + 24, hy - 4);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = horn;
     ctx.beginPath();
-    ctx.moveTo(hx + 2, hy - 12);
-    ctx.quadraticCurveTo(hx + 10, hy - 34, hx + 24, hy - 30);
-    ctx.quadraticCurveTo(hx + 14, hy - 22, hx + 12, hy - 10);
+    ctx.moveTo(hx, hy - 13);
+    ctx.quadraticCurveTo(hx + 8, hy - 35, hx + 21, hy - 36);
+    ctx.quadraticCurveTo(hx + 12, hy - 23, hx + 9, hy - 10);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(hx + 14, hy - 10);
-    ctx.quadraticCurveTo(hx + 26, hy - 28, hx + 36, hy - 22);
-    ctx.quadraticCurveTo(hx + 26, hy - 16, hx + 22, hy - 6);
+    ctx.moveTo(hx + 14, hy - 11);
+    ctx.quadraticCurveTo(hx + 28, hy - 31, hx + 40, hy - 27);
+    ctx.quadraticCurveTo(hx + 27, hy - 20, hx + 22, hy - 6);
     ctx.closePath();
     ctx.fill();
-    // Corne du nez plus courte
+    // Corne nasale plus courte
+    ctx.fillStyle = hornS;
     ctx.beginPath();
-    ctx.moveTo(hx + 20, hy + 2);
-    ctx.quadraticCurveTo(hx + 30, hy - 8, hx + 34, hy - 2);
-    ctx.quadraticCurveTo(hx + 28, hy + 2, hx + 24, hy + 6);
+    ctx.moveTo(hx + 19, hy - 1);
+    ctx.quadraticCurveTo(hx + 29, hy - 15, hx + 36, hy - 11);
+    ctx.quadraticCurveTo(hx + 30, hy - 4, hx + 25, hy + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = horn;
+    ctx.beginPath();
+    ctx.moveTo(hx + 21, hy - 1);
+    ctx.quadraticCurveTo(hx + 29, hy - 12, hx + 34, hy - 10);
+    ctx.quadraticCurveTo(hx + 29, hy - 4, hx + 24, hy + 3);
     ctx.closePath();
     ctx.fill();
     // Bec
     ctx.fillStyle = '#6f5a3e';
     ctx.beginPath();
     ctx.moveTo(hx + 20, hy + 4);
-    ctx.quadraticCurveTo(hx + 38, hy + 6, hx + 34, hy + 16);
-    ctx.quadraticCurveTo(hx + 26, hy + 15, hx + 18, hy + 12);
+    ctx.quadraticCurveTo(hx + 38, hy + 5, hx + 35, hy + 16);
+    ctx.quadraticCurveTo(hx + 27, hy + 16, hx + 18, hy + 12);
     ctx.closePath();
     ctx.fill();
+    ell(ctx, hx + 27, hy + 6, 1.8, 1.3, dark, 0.3);
     // Oeil
-    ell(ctx, hx + 6, hy - 4, 5, 5.2, '#f7f4ec');
-    ell(ctx, hx + 7, hy - 4, 2.8, 3, dark);
-    ell(ctx, hx + 6, hy - 5.4, 1, 1, '#fff');
-    ell(ctx, hx + 10, hy + 6, 4, 2.4, 'rgba(230,160,140,.4)');
+    ell(ctx, hx + 6, hy - 3, 5, 5.2, '#f7f4ec');
+    ell(ctx, hx + 7, hy - 3, 2.8, 3, dark);
+    ell(ctx, hx + 6, hy - 4.4, 1, 1, '#fff');
+    ell(ctx, hx + 9, hy + 6, 4.4, 2.4, 'rgba(230,160,140,.4)');
     // Reflets
     ell(ctx, -10, -24 + bob, 14, 3, 'rgba(230,244,200,.35)', -0.05);
     ctx.restore();
   };
-
   SC.draw.stegosaurus = function (ctx, t, mood) {
     var bob = Math.sin(t * 2.4) * 0.8 * mood;
     var step = Math.sin(t * 3.0) * 0.08 * mood;

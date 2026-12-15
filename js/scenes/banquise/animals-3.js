@@ -250,66 +250,86 @@
   };
 
   SC.draw.orca = function (ctx, t, mood) {
-    var bob = Math.sin(t * 1.4) * 1.6 * mood;
-    var head = Math.sin(t * 0.9 + 0.3) * 1.2 * mood;
-    var black = '#1f2630', blackL = '#323c4a', white = '#f7f9fb', grey = '#8a96a4';
+    var bob = Math.sin(t * 1.4) * 1.4 * mood;
+    var flap = Math.sin(t * 2.0) * 0.06 * mood;
+    var tail = Math.sin(t * 1.8 + 0.3) * 0.12 * mood;
+    var black = '#1f2630', blackL = '#323c4a', blackD = '#151a22', white = '#f7f9fb';
 
-    // Corps noir qui sort de l'eau
-    ell(ctx, -12, -32 + bob, 52, 27, black);
-    ell(ctx, -10, -26 + bob, 42, 15, blackL);
-    // Grand aileron dorsal
-    ctx.fillStyle = '#1a2028';
+    ctx.save();
+    ctx.translate(0, -4 + bob);
+    // Queue et fanons
+    ctx.save();
+    ctx.translate(-56, -34);
+    ctx.rotate(tail);
+    ctx.fillStyle = blackD;
     ctx.beginPath();
-    ctx.moveTo(-18, -52 + bob);
-    ctx.quadraticCurveTo(-2, -92 + bob, 18, -54 + bob);
+    ctx.moveTo(6, -2);
+    ctx.quadraticCurveTo(-12, -18, -28, -22);
+    ctx.quadraticCurveTo(-20, -8, -18, 0);
+    ctx.quadraticCurveTo(-20, 8, -28, 22);
+    ctx.quadraticCurveTo(-12, 18, 6, 2);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#2c3542';
+    ctx.fillStyle = black;
     ctx.beginPath();
-    ctx.moveTo(-10, -55 + bob);
-    ctx.quadraticCurveTo(0, -82 + bob, 12, -56 + bob);
+    ctx.moveTo(8, -6);
+    ctx.quadraticCurveTo(-8, -14, -20, -17);
+    ctx.quadraticCurveTo(-12, -6, -8, -2);
     ctx.closePath();
     ctx.fill();
-    // Tache blanche du flanc et de la joue
-    ell(ctx, -8, -28 + bob, 24, 9, white, 0.02);
-    ell(ctx, 26, -40 + bob, 13, 7, white, -0.25);
-
-    // Tete
-    var hx = 34, hy = -34 + bob + head;
-    ell(ctx, hx, hy, 26, 21, black);
-    ell(ctx, hx / 2 + 18, hy + 2, 22, 17, '#252d38');
-    // Tache blanche au-dessus de l'oeil
-    ell(ctx, hx + 4, hy - 9, 8, 4.6, white, -0.25);
-    // Oeil
-    ell(ctx, hx + 6, hy - 3, 3.2, 3.4, '#f7f9fb');
-    ell(ctx, hx + 6.4, hy - 3, 1.8, 2, '#1a2028');
-    ell(ctx, hx + 5.8, hy - 3.8, 0.7, 0.7, '#fff');
-    // Museau et sourire
-    ell(ctx, hx + 20, hy + 6, 8, 5, '#f7f9fb');
+    ctx.restore();
+    // Corps fuselé
+    ell(ctx, -4, -34, 56, 25, black);
+    ell(ctx, -2, -38, 46, 12, blackL, -0.02);
+    // Ventre blanc
+    ctx.fillStyle = white;
+    ctx.beginPath();
+    ctx.moveTo(-48, -26);
+    ctx.quadraticCurveTo(-20, -14, 20, -16);
+    ctx.quadraticCurveTo(40, -18, 52, -28);
+    ctx.quadraticCurveTo(30, -8, 0, -9);
+    ctx.quadraticCurveTo(-26, -10, -48, -26);
+    ctx.closePath();
+    ctx.fill();
+    // Grand aileron dorsal recourbé
+    ctx.fillStyle = blackD;
+    ctx.beginPath();
+    ctx.moveTo(-12, -54);
+    ctx.quadraticCurveTo(2, -92, 22, -56);
+    ctx.quadraticCurveTo(4, -64, -12, -54);
+    ctx.closePath();
+    ctx.fill();
+    ell(ctx, 6, -70, 6, 12, blackL, 0.3);
+    // Nageoire pectorale
+    ctx.fillStyle = blackD;
+    ctx.beginPath();
+    ctx.moveTo(2, -24);
+    ctx.quadraticCurveTo(18, -14, 28, -2);
+    ctx.quadraticCurveTo(12, -8, -4, -18);
+    ctx.closePath();
+    ctx.fill();
+    ell(ctx, 8, -16, 10, 4.4, black, 0.65 + flap);
+    // Tête arrondie
+    ell(ctx, 40, -34, 26, 21, black);
+    ell(ctx, 48, -30, 18, 14, '#252d38');
+    // Tache blanche de l'œil (signature de l'orque)
+    ell(ctx, 38, -44, 14, 7, white, -0.3);
+    ell(ctx, 41, -42, 8, 4, '#ffffff', -0.3);
+    // Œil
+    ell(ctx, 50, -35, 3, 3.2, '#f7f9fb');
+    ell(ctx, 50.6, -35, 1.6, 1.9, '#10151c');
+    ell(ctx, 50, -36, 0.7, 0.7, '#fff');
+    // Menton blanc et bouche
+    ell(ctx, 54, -23, 14, 6, white, 0.05);
     ctx.strokeStyle = '#0f1318';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(hx + 6, hy + 10);
-    ctx.quadraticCurveTo(hx + 18, hy + 17, hx + 28, hy + 9);
+    ctx.moveTo(50, -24);
+    ctx.quadraticCurveTo(58, -20, 64, -25);
     ctx.stroke();
-    ell(ctx, hx + 6, hy + 4, 5, 2.6, 'rgba(220,160,180,.25)');
-    // Nageoire pectorale
-    ell(ctx, 12, -8 + bob, 18, 7, black, 0.45);
-    ell(ctx, 12, -6 + bob, 13, 4, blackL, 0.45);
-    // Eclaboussures et rides
-    ctx.strokeStyle = 'rgba(235,248,255,.55)';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-68, 0);
-    ctx.quadraticCurveTo(-48, 4, -28, 0);
-    ctx.moveTo(-8, 1);
-    ctx.quadraticCurveTo(14, 5, 38, 0);
-    ctx.moveTo(46, -1);
-    ctx.quadraticCurveTo(60, 2, 76, -2);
-    ctx.stroke();
-    ell(ctx, -46, -6, 5, 3, 'rgba(235,248,255,.7)', 0.4);
-    ell(ctx, 48, -8, 4.4, 2.6, 'rgba(235,248,255,.65)', -0.4);
-    ell(ctx, 58, -14, 2.8, 2, 'rgba(235,248,255,.55)', 0);
+    // Reflet sur le dos
+    ell(ctx, 2, -48, 26, 5, 'rgba(150,180,210,.25)', -0.05);
+    ctx.restore();
   };
 })(window.SC);

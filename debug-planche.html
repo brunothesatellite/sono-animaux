@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planche de debug — animaux Sono-animaux</title>
+<style>
+  :root { --ink:#2b2118; --paper:#fff8ea; --line:#e6d6b8; --card:#fffdf7; --accent:#b9502f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", sans-serif; color:var(--ink); background:#efe4cf; }
+  header.top { position:sticky; top:0; z-index:20; padding:12px 16px; background:rgba(255,248,234,.96); border-bottom:2px solid var(--line); box-shadow:0 2px 8px rgba(60,40,15,.08); }
+  .top h1 { margin:0 0 8px; font-size:20px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .top h1 small { font-size:13px; font-weight:500; opacity:.75; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:14px; }
+  .controls label { display:flex; align-items:center; gap:6px; }
+  select, input[type=search] { font:inherit; padding:5px 8px; border:1.5px solid #cdbb9b; border-radius:8px; background:#fff; color:var(--ink); }
+  input[type=search] { width:220px; }
+  button { font:inherit; padding:6px 12px; border-radius:8px; border:1.5px solid #c8b592; background:#fff; color:var(--ink); cursor:pointer; font-weight:700; }
+  button:hover { background:#fff3da; }
+  button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { padding:14px 16px 40px; }
+  .scene-block { margin:0 0 26px; }
+  .scene-block h2 { font-size:18px; margin:0 0 10px; padding:6px 10px; border-radius:10px; background:#fff8ea; border:1.5px solid var(--line); display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .scene-block h2 small { font-size:13px; font-weight:500; opacity:.7; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:1.5px solid var(--line); border-radius:12px; padding:8px; cursor:pointer; transition:transform .1s, box-shadow .1s; box-shadow:0 1px 2px rgba(60,40,15,.06); }
+  .card:hover { transform:translateY(-2px); box-shadow:0 5px 14px rgba(60,40,15,.14); }
+  .card-head { display:flex; align-items:center; gap:6px; margin-bottom:6px; min-height:24px; }
+  .num { font-size:14px; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .name { font-size:13px; font-weight:700; flex:1; line-height:1.15; }
+  .pill { font-size:10px; font-weight:700; padding:1px 6px; border-radius:999px; background:#e9e1d2; color:#5a4632; white-space:nowrap; }
+  .pill.rare { background:#e3ecff; color:#264a8a; }
+  .pill.epic { background:#f6e2ff; color:#6a2b8c; }
+  canvas.thumb { display:block; width:100%; height:auto; aspect-ratio:4 / 3; border-radius:8px; cursor:zoom-in; }
+  .meta { margin-top:5px; font-size:11px; color:#6b5a45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .comment { width:100%; margin-top:7px; font:12.5px/1.35 inherit; font-family:inherit; color:var(--ink); background:#fff; border:1.5px solid #d8c9ae; border-radius:8px; padding:5px 7px; resize:vertical; min-height:42px; display:block; }
+  .comment:focus { outline:none; border-color:#2e9b52; box-shadow:0 0 0 2px rgba(46,155,82,.18); }
+  .comment::placeholder { color:#9c8c75; }
+  .card.has-comment { border-color:#2e9b52; background:#f1fbf3; box-shadow:0 0 0 2px rgba(46,155,82,.28), 0 4px 12px rgba(46,155,82,.14); }
+  .card.has-comment .num { color:#1f7a3e; }
+  .card.has-comment .comment { border-color:#2e9b52; background:#f6fff8; }
+  #btnExport { background:#2e7d4f; color:#fff; border-color:#25683f; }
+  #btnExport:hover { background:#25683f; }
+  .export-count { font-size:12px; font-weight:700; color:#1f7a3e; }
+  .export-msg { font-size:12px; font-weight:700; color:#1f7a3e; }
+  .card.error { border-color:#c33; }
+  .card.error .meta { color:#b11; font-weight:700; white-space:normal; }
+  /* modal */
+  #modal { position:fixed; inset:0; z-index:50; background:rgba(30,22,14,.62); display:none; align-items:center; justify-content:center; padding:18px; }
+  #modal.open { display:flex; }
+  .modal-box { width:min(760px, 100%); background:var(--paper); border-radius:16px; padding:16px; box-shadow:0 20px 60px rgba(0,0,0,.35); max-height:96vh; overflow:auto; }
+  .modal-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .modal-head .big-num { font-size:22px; font-weight:800; color:var(--accent); }
+  .modal-head h3 { margin:0; font-size:19px; flex:1; }
+  canvas#modalCanvas { display:block; width:100%; height:auto; aspect-ratio:3 / 2; border-radius:12px; border:1.5px solid var(--line); }
+  .modal-meta { margin-top:10px; font-size:13px; line-height:1.5; }
+  .modal-meta b { color:var(--accent); }
+  .modal-box.has-comment { box-shadow:0 20px 60px rgba(0,0,0,.35), 0 0 0 3px rgba(46,155,82,.55); }
+  .modal-comment-label { display:block; margin-top:10px; font-size:12px; font-weight:700; color:#1f7a3e; }
+  #mComment { width:100%; min-height:64px; margin-top:4px; font:14px/1.35 inherit; font-family:inherit; padding:7px 9px; border:1.5px solid #b9d9c3; border-radius:10px; resize:vertical; background:#f6fff8; color:var(--ink); }
+  #mComment:focus { outline:none; border-color:#2e9b52; box-shadow:0 0 0 2px rgba(46,155,82,.18); }
+  .modal-nav { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:12px; }
+  .modal-nav .spacer { flex:1; }
+  @media (max-width:640px) {
+    input[type=search] { width:100%; }
+    .grid { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Planche de debug — <span id="total">animaux</span> <small>Clique sur une carte pour agrandir · signale-moi le #numéro et ce qui cloche</small></h1>
+  <div class="controls">
+    <label>Décor <select id="filterScene"><option value="">Tous les décors</option></select></label>
+    <label>Recherche <input id="filterQuery" type="search" placeholder="n° (ex. 42), nom ou id…"></label>
+    <label title="N'afficher que les animaux qui ont un commentaire"><input id="filterComments" type="checkbox"> Commentaires uniquement</label>
+    <label>Vitesse <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1"><span id="speedLbl">1×</span></label>
+    <button id="btnPause" type="button">Pause</button>
+    <button id="btnReset" type="button">Réinitialiser</button>
+    <button id="btnExport" type="button">Exporter JSON</button>
+    <span id="commentCount" class="export-count">0 commentaire</span>
+    <span id="exportMsg" class="export-msg"></span>
+  </div>
+</header>
+
+<main id="root"></main>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="mNum" class="big-num">#0</span>
+      <h3 id="mName"></h3>
+      <span id="mPill" class="pill"></span>
+      <button id="mClose" type="button">Fermer ✕</button>
+    </div>
+    <canvas id="modalCanvas" width="960" height="640"></canvas>
+    <div id="mMeta" class="modal-meta"></div>
+    <label class="modal-comment-label" for="mComment">Commentaire à corriger (optionnel)</label>
+    <textarea id="mComment" placeholder="Décris ce qui ne va pas pour cet animal…"></textarea>
+    <div class="modal-nav">
+      <button id="mPrev" type="button">◀ Précédent</button>
+      <span id="mPos" class="spacer" style="text-align:center;font-size:12px;opacity:.7"></span>
+      <button id="mNext" type="button">Suivant ▶</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/scenes/savane/animals-1.js"></script>
+<script src="js/scenes/savane/animals-2.js"></script>
+<script src="js/scenes/savane/animals-3.js"></script>
+<script src="js/scenes/savane/animals-4.js"></script>
+<script src="js/scenes/savane/animals-5.js"></script>
+<script src="js/scenes/savane/animals-6.js"></script>
+<script src="js/scenes/savane/animals-7.js"></script>
+<script src="js/scenes/savane/animals-8.js"></script>
+<script src="js/scenes/savane/animals-9.js"></script>
+<script src="js/scenes/savane/animals-10.js"></script>
+<script src="js/scenes/savane/animals-11.js"></script>
+<script src="js/scenes/savane/animals-list.js"></script>
+<script src="js/scenes/savane/scene.js"></script>
+<script src="js/scenes/ferme/animals-1.js"></script>
+<script src="js/scenes/ferme/animals-2.js"></script>
+<script src="js/scenes/ferme/animals-3.js"></script>
+<script src="js/scenes/ferme/animals-4.js"></script>
+<script src="js/scenes/ferme/animals-list.js"></script>
+<script src="js/scenes/ferme/scene.js"></script>
+<script src="js/scenes/foret/animals-1.js"></script>
+<script src="js/scenes/foret/animals-2.js"></script>
+<script src="js/scenes/foret/animals-3.js"></script>
+<script src="js/scenes/foret/animals-4.js"></script>
+<script src="js/scenes/foret/animals-5.js"></script>
+<script src="js/scenes/foret/animals-list.js"></script>
+<script src="js/scenes/foret/scene.js"></script>
+<script src="js/scenes/lac/animals-1.js"></script>
+<script src="js/scenes/lac/animals-2.js"></script>
+<script src="js/scenes/lac/animals-3.js"></script>
+<script src="js/scenes/lac/animals-4.js"></script>
+<script src="js/scenes/lac/animals-list.js"></script>
+<script src="js/scenes/lac/scene.js"></script>
+<script src="js/scenes/noel/animals-1.js"></script>
+<script src="js/scenes/noel/animals-2.js"></script>
+<script src="js/scenes/noel/animals-3.js"></script>
+<script src="js/scenes/noel/animals-4.js"></script>
+<script src="js/scenes/noel/animals-list.js"></script>
+<script src="js/scenes/noel/scene.js"></script>
+<script src="js/scenes/halloween/animals-1.js"></script>
+<script src="js/scenes/halloween/animals-2.js"></script>
+<script src="js/scenes/halloween/animals-3.js"></script>
+<script src="js/scenes/halloween/animals-4.js"></script>
+<script src="js/scenes/halloween/animals-list.js"></script>
+<script src="js/scenes/halloween/scene.js"></script>
+<script src="js/scenes/desert/animals-1.js"></script>
+<script src="js/scenes/desert/animals-2.js"></script>
+<script src="js/scenes/desert/animals-3.js"></script>
+<script src="js/scenes/desert/animals-4.js"></script>
+<script src="js/scenes/desert/animals-list.js"></script>
+<script src="js/scenes/desert/scene.js"></script>
+<script src="js/scenes/jungle/animals-1.js"></script>
+<script src="js/scenes/jungle/animals-2.js"></script>
+<script src="js/scenes/jungle/animals-3.js"></script>
+<script src="js/scenes/jungle/animals-4.js"></script>
+<script src="js/scenes/jungle/animals-5.js"></script>
+<script src="js/scenes/jungle/animals-list.js"></script>
+<script src="js/scenes/jungle/scene.js"></script>
+<script src="js/scenes/banquise/animals-1.js"></script>
+<script src="js/scenes/banquise/animals-2.js"></script>
+<script src="js/scenes/banquise/animals-3.js"></script>
+<script src="js/scenes/banquise/animals-list.js"></script>
+<script src="js/scenes/banquise/scene.js"></script>
+<script src="js/scenes/ocean/animals-1.js"></script>
+<script src="js/scenes/ocean/animals-2.js"></script>
+<script src="js/scenes/ocean/animals-3.js"></script>
+<script src="js/scenes/ocean/animals-4.js"></script>
+<script src="js/scenes/ocean/animals-5.js"></script>
+<script src="js/scenes/ocean/animals-list.js"></script>
+<script src="js/scenes/ocean/scene.js"></script>
+<script src="js/scenes/abysses/animals-1.js"></script>
+<script src="js/scenes/abysses/animals-2.js"></script>
+<script src="js/scenes/abysses/animals-3.js"></script>
+<script src="js/scenes/abysses/animals-4.js"></script>
+<script src="js/scenes/abysses/animals-5.js"></script>
+<script src="js/scenes/abysses/animals-list.js"></script>
+<script src="js/scenes/abysses/scene.js"></script>
+<script src="js/scenes/microcosmos/animals-1.js"></script>
+<script src="js/scenes/microcosmos/animals-2.js"></script>
+<script src="js/scenes/microcosmos/animals-3.js"></script>
+<script src="js/scenes/microcosmos/animals-list.js"></script>
+<script src="js/scenes/microcosmos/scene.js"></script>
+<script src="js/scenes/maison/animals-1.js"></script>
+<script src="js/scenes/maison/animals-2.js"></script>
+<script src="js/scenes/maison/animals-3.js"></script>
+<script src="js/scenes/maison/animals-list.js"></script>
+<script src="js/scenes/maison/scene.js"></script>
+<script src="js/scenes/montagne/animals-1.js"></script>
+<script src="js/scenes/montagne/animals-2.js"></script>
+<script src="js/scenes/montagne/animals-3.js"></script>
+<script src="js/scenes/montagne/animals-list.js"></script>
+<script src="js/scenes/montagne/scene.js"></script>
+<script src="js/scenes/imaginaire/animals-1.js"></script>
+<script src="js/scenes/imaginaire/animals-2.js"></script>
+<script src="js/scenes/imaginaire/animals-3.js"></script>
+<script src="js/scenes/imaginaire/animals-list.js"></script>
+<script src="js/scenes/imaginaire/scene.js"></script>
+<script src="js/scenes/prehistoire/animals-1.js"></script>
+<script src="js/scenes/prehistoire/animals-2.js"></script>
+<script src="js/scenes/prehistoire/animals-3.js"></script>
+<script src="js/scenes/prehistoire/animals-4.js"></script>
+<script src="js/scenes/prehistoire/animals-list.js"></script>
+<script src="js/scenes/prehistoire/scene.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SC = window.SC;
+  var RARITY = { common: 'commun', rare: 'rare', epic: 'épique' };
+  var sceneBgs = {
+    savane: 'linear-gradient(#bfe3f4,#efdca8)',
+    ferme: 'linear-gradient(#c8e8f5,#f2e3b8)',
+    foret: 'linear-gradient(#cfe3c4,#e8d9b8)',
+    lac: 'linear-gradient(#c4e2ef,#d9e8cd)',
+    noel: 'linear-gradient(#1a2740,#3a3155)',
+    halloween: 'linear-gradient(#241b36,#3d2650)',
+    desert: 'linear-gradient(#f4d2a4,#f7e7c4)',
+    jungle: 'linear-gradient(#b9dfbd,#dbe8bd)',
+    banquise: 'linear-gradient(#c5e6f4,#e9f4fb)',
+    ocean: 'linear-gradient(#2f86a8,#14506f)',
+    abysses: 'linear-gradient(#0a1628,#102a44)',
+    microcosmos: 'linear-gradient(#dcebc0,#f3efc8)',
+    maison: 'linear-gradient(#2c2748,#5a3a58)',
+    montagne: 'linear-gradient(#9ec7e6,#dfeaf2)',
+    imaginaire: 'linear-gradient(#d6c6f0,#f2d9ef)',
+    prehistoire: 'linear-gradient(#f0c49a,#f4dfbd)'
+  };
+
+  var root = document.getElementById('root');
+  var filterScene = document.getElementById('filterScene');
+  var filterQuery = document.getElementById('filterQuery');
+  var filterComments = document.getElementById('filterComments');
+  var speedInput = document.getElementById('speed');
+  var speedLbl = document.getElementById('speedLbl');
+  var btnPause = document.getElementById('btnPause');
+  var btnReset = document.getElementById('btnReset');
+  var modal = document.getElementById('modal');
+  var modalBox = modal.querySelector('.modal-box');
+  var modalCanvas = document.getElementById('modalCanvas');
+  var mComment = document.getElementById('mComment');
+
+  var list = [];
+  var allCards = [];
+  var sections = [];
+  var num = 0;
+  var STORAGE_KEY = 'sono-animaux.planche-comments.v2';
+  var OLD_STORAGE_KEY = 'sono-animaux.planche-comments.v1';
+  var CORRECTED_BY_AGENT = [21, 47, 116, 162, 184, 200, 210, 230, 284, 300, 304, 311, 320, 325, 331];
+  var comments = {};
+  try { localStorage.removeItem(OLD_STORAGE_KEY); } catch (e) {}
+  var storedComments = null;
+  try {
+    storedComments = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  } catch (e) {}
+  if (storedComments && typeof storedComments === 'object') {
+    comments = storedComments;
+  } else {
+    CORRECTED_BY_AGENT.forEach(function (n) { comments[String(n)] = 'corrigé par Agent'; });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(comments)); } catch (e) {}
+  }
+
+  function saveComments() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(comments)); } catch (e) {}
+  }
+
+  function updateCommentCount() {
+    var n = 0;
+    Object.keys(comments).forEach(function (k) {
+      if ((comments[k] || '').trim()) n++;
+    });
+    var countEl = document.getElementById('commentCount');
+    if (countEl) countEl.textContent = n + ' commentaire' + (n > 1 ? 's' : '');
+    var exportBtn = document.getElementById('btnExport');
+    if (exportBtn) exportBtn.textContent = n ? 'Exporter JSON (' + n + ')' : 'Exporter JSON';
+  }
+
+  SC.sceneOrder.forEach(function (sid) {
+    var sc = SC.scene(sid);
+    if (!sc || !sc.animals || !sc.animals.length) return;
+    var start = num + 1;
+    var cards = [];
+    var section = document.createElement('section');
+    section.className = 'scene-block';
+    section.dataset.scene = sid;
+    var h2 = document.createElement('h2');
+    section.appendChild(h2);
+    var grid = document.createElement('div');
+    grid.className = 'grid';
+    section.appendChild(grid);
+
+    sc.animals.forEach(function (def) {
+      num++;
+      var item = { num: num, def: def, sc: sc, sceneId: sid };
+      list.push(item);
+      var card = document.createElement('article');
+      card.className = 'card';
+      card.dataset.num = String(num);
+      card.dataset.scene = sid;
+      card.dataset.search = (num + ' ' + def.name + ' ' + def.id + ' ' + sid + ' ' + sc.name + ' ' + (def.rarity || 'common')).toLowerCase();
+      var head = document.createElement('div');
+      head.className = 'card-head';
+      var b = document.createElement('b');
+      b.className = 'num';
+      b.textContent = '#' + num;
+      var nm = document.createElement('span');
+      nm.className = 'name';
+      nm.textContent = def.name;
+      var pill = document.createElement('span');
+      pill.className = 'pill ' + (def.rarity || 'common');
+      pill.textContent = RARITY[def.rarity] || def.rarity || 'commun';
+      head.append(b, nm, pill);
+      var cv = document.createElement('canvas');
+      cv.className = 'thumb';
+      cv.width = 480;
+      cv.height = 360;
+      cv.style.background = sceneBgs[sid] || sceneBgs.savane;
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = def.id + ' · ' + (def.motion || 'ground') + (def.flyStyle ? ' · ' + def.flyStyle : '') + (def.scale ? ' · ×' + def.scale : '');
+      var commentEl = document.createElement('textarea');
+      commentEl.className = 'comment';
+      commentEl.rows = 2;
+      commentEl.placeholder = 'À corriger…';
+      commentEl.setAttribute('aria-label', 'Commentaire pour #' + item.num + ' ' + def.name);
+      var savedText = comments[String(item.num)] || '';
+      commentEl.value = savedText;
+      item.commentText = savedText;
+      card.append(head, cv, meta, commentEl);
+      if (savedText.trim()) card.classList.add('has-comment');
+      grid.appendChild(card);
+      var c = { item: item, card: card, canvas: cv, ctx: cv.getContext('2d'), meta: meta, commentEl: commentEl, visible: false, error: false, hiddenByFilter: false };
+      item.ui = c;
+      allCards.push(c);
+      cards.push(c);
+      card.addEventListener('click', function (ev) {
+        if (ev.target.closest && ev.target.closest('.comment')) return;
+        openModal(item);
+      });
+      cv.addEventListener('click', function (ev) { ev.stopPropagation(); openModal(item); });
+      commentEl.addEventListener('click', function (ev) { ev.stopPropagation(); });
+      commentEl.addEventListener('input', function () {
+        var val = commentEl.value;
+        item.commentText = val;
+        if (val.trim()) comments[String(item.num)] = val;
+        else delete comments[String(item.num)];
+        saveComments();
+        card.classList.toggle('has-comment', !!val.trim());
+        updateCommentCount();
+        if (filterComments.checked) applyFilter();
+        if (modalOpen && modalItem === item) {
+          if (mComment.value !== val) mComment.value = val;
+          modalBox.classList.toggle('has-comment', !!val.trim());
+        }
+      });
+    });
+    h2.innerHTML = (sc.name || sid) + ' <small>#' + start + ' à #' + num + ' · ' + sc.animals.length + ' animaux</small>';
+    root.appendChild(section);
+    sections.push({ sec: section, sid: sid, cards: cards });
+  });
+
+  document.getElementById('total').textContent = num + ' animaux · ' + SC.sceneOrder.length + ' décors';
+  filterScene.innerHTML = '<option value="">Tous les décors</option>';
+  sections.forEach(function (s) {
+    var opt = document.createElement('option');
+    opt.value = s.sid;
+    opt.textContent = SC.scene(s.sid).name + ' (' + s.cards.length + ')';
+    filterScene.appendChild(opt);
+  });
+  updateCommentCount();
+  window.__planche = { list: list, cards: allCards, sections: sections };
+
+  // ---- Rendu d'un animal dans une carte / le modal ----
+  function drawGenericWings(ctx, def, flap) {
+    var w = def.wing;
+    if (!w) return;
+    var s = w.span;
+    var up = Math.sin(flap);
+    ctx.save();
+    ctx.translate(w.x || 0, w.y || 0);
+    ctx.fillStyle = w.color || '#8a6a42';
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.42, -s * 0.16 - up * s * 0.28, s * 0.55, s * 0.2, -0.55 - up * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(s * 0.34, -s * 0.18 - up * s * 0.24, s * 0.48, s * 0.18, 0.45 + up * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    if (w.tip) {
+      ctx.fillStyle = w.tip;
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.82, -s * 0.32 - up * s * 0.44, s * 0.2, s * 0.09, -0.8 - up * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAnimal(canvas, W, H, def, t) {
+    var ctx = canvas.getContext('2d');
+    var dpr = 2;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var motion = def.motion || 'ground';
+    var size = Math.max(12, def.size || 120);
+    var scale = Math.min((W * 0.86) / (size * 1.8), (H * 0.62) / size);
+    if (!isFinite(scale) || scale <= 0) scale = 0.7;
+    var face = def.dir < 0 ? -1 : 1;
+    var drawX = W / 2;
+    var drawY = H * 0.86;
+    var rot = 0;
+    var flying = motion === 'fly';
+    if (motion === 'fly') {
+      drawY = H * 0.70;
+      var style = def.flyStyle || 'wave';
+      if (style === 'flutter') {
+        drawY += Math.sin(t * 5.5) * H * 0.015;
+        drawX += Math.sin(t * 2.1) * W * 0.025;
+      } else if (style === 'soar') {
+        drawY += Math.sin(t * 0.45) * H * 0.028;
+        drawX += Math.cos(t * 0.32) * W * 0.035 * face;
+        rot = Math.cos(t * 0.32) * 0.10 * face;
+      } else {
+        drawY += Math.sin(t * 2.2) * H * 0.02;
+        drawX += Math.sin(t * 0.6) * W * 0.025;
+        rot = Math.sin(t * 0.9) * 0.04;
+      }
+    } else if (motion === 'swim') {
+      drawY = H * 0.62 + Math.sin(t * 1.6) * H * 0.025;
+      drawX += Math.sin(t * 0.5) * W * 0.03;
+      rot = Math.sin(t * 1.28 + 0.6) * 0.05 * face;
+    } else if (motion === 'float') {
+      drawY = H * 0.62 + Math.sin(t * 1.3) * H * 0.035;
+      drawX += Math.sin(t * 0.45) * W * 0.02;
+      rot = Math.sin(t * 0.7 + 0.5) * 0.04 * face;
+    } else if (motion === 'climb') {
+      drawY = H * 0.82 + Math.sin(t * 0.7) * H * 0.008;
+    } else {
+      drawY = H * 0.86;
+    }
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.translate(drawX, drawY);
+    if (rot) ctx.rotate(rot);
+    ctx.scale(scale * face, scale);
+    if (def.wing) {
+      if (motion === 'fly') {
+        var anchor = SC.draw.measureWingAnchor(def);
+        var style = def.flyStyle || 'wave';
+        var rate = style === 'flutter' ? 12 : (style === 'soar' ? 1.55 : 6.2);
+        var amp = style === 'flutter' ? 0.95 : (style === 'soar' ? 0.5 : 0.72);
+        SC.draw.birdWings(ctx, t, {
+          x: anchor.x,
+          y: anchor.y,
+          span: def.wing.span || 36,
+          rate: rate,
+          amp: amp,
+          phase: ((def.id || '').length % 7) * 0.37,
+          color: def.wing.color || '#8a6a42',
+          tip: def.wing.tip || null,
+          feathers: def.id !== 'bat'
+        });
+      } else if (motion === 'ground') {
+        var cyc = Math.sin(t * 0.55 + (num % 5));
+        if (cyc > 0.84) {
+          var open = (cyc - 0.84) / 0.16;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, open * 1.6);
+          drawGenericWings(ctx, def, t * 12 * open);
+          ctx.restore();
+        }
+      }
+    }
+    try {
+      def.draw(ctx, t, 1, flying);
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  // ---- Boucle d'animation ----
+  var animTime = 0;
+  var paused = false;
+  var speed = 1;
+  var lastNow = performance.now();
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var c = en.target.__card;
+      if (c) c.visible = en.isIntersecting;
+    });
+  }, { rootMargin: '220px' });
+  allCards.forEach(function (c) {
+    c.canvas.__card = c;
+    io.observe(c.canvas);
+  });
+
+  function drawCard(c) {
+    if (c.error || c.hiddenByFilter || !c.visible) return;
+    try {
+      drawAnimal(c.canvas, 240, 180, c.item.def, animTime + (c.item.num % 11) * 0.31);
+    } catch (err) {
+      c.error = true;
+      c.card.classList.add('error');
+      c.meta.textContent = 'ERREUR: ' + ((err && err.message) || err);
+      console.error('Erreur animal #' + c.item.num + ' ' + c.item.def.id, err);
+    }
+  }
+
+  function tick(now) {
+    var dt = Math.min(0.05, (now - lastNow) / 1000);
+    lastNow = now;
+    if (!paused) animTime += dt * speed;
+    for (var i = 0; i < allCards.length; i++) drawCard(allCards[i]);
+    if (modalOpen && modalItem && modalItem.ui) {
+      try {
+        drawAnimal(modalCanvas, 480, 320, modalItem.def, animTime);
+      } catch (err) {
+        console.error('Erreur modal animal #' + modalItem.num, err);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---- Filtres ----
+  function applyFilter() {
+    var scene = filterScene.value;
+    var q = filterQuery.value.trim().toLowerCase().replace(/^#/, '');
+    var numOnly = /^\d+$/.test(q) ? Number(q) : null;
+    var onlyComments = filterComments.checked;
+    sections.forEach(function (s) {
+      var any = false;
+      s.cards.forEach(function (c) {
+        var show;
+        if (scene && scene !== s.sid) show = false;
+        else if (onlyComments && !(c.item.commentText || '').trim()) show = false;
+        else if (numOnly !== null) show = c.item.num === numOnly;
+        else if (q) show = c.card.dataset.search.indexOf(q) !== -1;
+        else show = true;
+        c.hiddenByFilter = !show;
+        c.card.style.display = show ? '' : 'none';
+        if (show) any = true;
+      });
+      s.sec.style.display = any ? '' : 'none';
+    });
+  }
+  filterScene.addEventListener('change', applyFilter);
+  filterQuery.addEventListener('input', applyFilter);
+  filterComments.addEventListener('change', applyFilter);
+
+  speedInput.addEventListener('input', function () {
+    speed = Number(speedInput.value) || 1;
+    speedLbl.textContent = speed.toFixed(2).replace(/0$/, '').replace(/\.$/, '') + '×';
+  });
+  btnPause.addEventListener('click', function () {
+    paused = !paused;
+    btnPause.classList.toggle('on', paused);
+    btnPause.textContent = paused ? 'Reprendre' : 'Pause';
+  });
+  btnReset.addEventListener('click', function () {
+    filterScene.value = '';
+    filterQuery.value = '';
+    filterComments.checked = false;
+    speedInput.value = '1';
+    speed = 1;
+    speedLbl.textContent = '1×';
+    paused = false;
+    btnPause.classList.remove('on');
+    btnPause.textContent = 'Pause';
+    animTime = 0;
+    applyFilter();
+  });
+
+  // ---- Modal grand aperçu ----
+  var modalOpen = false;
+  var modalItem = null;
+  function updateModal() {
+    if (!modalItem) return;
+    var def = modalItem.def;
+    var sc = modalItem.sc;
+    document.getElementById('mNum').textContent = '#' + modalItem.num;
+    document.getElementById('mName').textContent = def.name;
+    var pill = document.getElementById('mPill');
+    pill.className = 'pill ' + (def.rarity || 'common');
+    pill.textContent = RARITY[def.rarity] || def.rarity || 'commun';
+    modalCanvas.style.background = sceneBgs[modalItem.sceneId] || sceneBgs.savane;
+    document.getElementById('mPos').textContent = '#' + modalItem.num + ' / ' + num + ' · ' + (sc.name || modalItem.sceneId);
+    var meta = document.getElementById('mMeta');
+    meta.innerHTML = '';
+    function line(label, val) {
+      if (!val) return;
+      var p = document.createElement('div');
+      var b = document.createElement('b');
+      b.textContent = label + ' : ';
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(val));
+      meta.appendChild(p);
+    }
+    line('Décor', sc.name + ' (' + modalItem.sceneId + ')');
+    line('id', def.id + ' — motion ' + (def.motion || 'ground') + (def.flyStyle ? ' (' + def.flyStyle + ')' : '') + (def.scale ? ' — échelle ×' + def.scale : ''));
+    line('Description', def.desc);
+    line('Où le voir', def.where);
+    line('Anecdote', def.fact);
+    line('Rareté', RARITY[def.rarity] || def.rarity || 'commun');
+    mComment.value = modalItem.commentText || '';
+    modalBox.classList.toggle('has-comment', !!(modalItem.commentText || '').trim());
+  }
+  function openModal(item) {
+    modalItem = item;
+    modalOpen = true;
+    modal.classList.add('open');
+    updateModal();
+  }
+  function closeModal() {
+    modalOpen = false;
+    modalItem = null;
+    modal.classList.remove('open');
+  }
+  function stepModal(d) {
+    if (!modalItem) return;
+    var i = list.indexOf(modalItem);
+    i = (i + d + list.length) % list.length;
+    modalItem = list[i];
+    updateModal();
+  }
+  document.getElementById('mClose').addEventListener('click', closeModal);
+  document.getElementById('mPrev').addEventListener('click', function () { stepModal(-1); });
+  document.getElementById('mNext').addEventListener('click', function () { stepModal(1); });
+  modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModal(); });
+  document.addEventListener('keydown', function (ev) {
+    if (!modalOpen) return;
+    var tag = (ev.target && ev.target.tagName) || '';
+    if (ev.key === 'Escape') closeModal();
+    else if ((tag === 'TEXTAREA' || tag === 'INPUT')) return;
+    else if (ev.key === 'ArrowLeft') stepModal(-1);
+    else if (ev.key === 'ArrowRight') stepModal(1);
+  });
+  mComment.addEventListener('input', function () {
+    if (!modalItem) return;
+    var val = mComment.value;
+    modalItem.commentText = val;
+    if (modalItem.ui && modalItem.ui.commentEl) modalItem.ui.commentEl.value = val;
+    if (modalItem.ui) modalItem.ui.card.classList.toggle('has-comment', !!val.trim());
+    if (val.trim()) comments[String(modalItem.num)] = val;
+    else delete comments[String(modalItem.num)];
+    saveComments();
+    updateCommentCount();
+    modalBox.classList.toggle('has-comment', !!val.trim());
+    if (filterComments.checked) applyFilter();
+  });
+
+  // ---- Export JSON des commentaires ----
+  function buildExportData() {
+    var out = [];
+    list.forEach(function (item) {
+      var text = (comments[String(item.num)] || '').trim();
+      if (!text) return;
+      out.push({
+        num: item.num,
+        sceneId: item.sceneId,
+        sceneName: item.sc.name,
+        id: item.def.id,
+        name: item.def.name,
+        rarity: item.def.rarity || 'common',
+        motion: item.def.motion || 'ground',
+        comment: text
+      });
+    });
+    return {
+      generatedAt: new Date().toISOString(),
+      totalAnimals: num,
+      totalComments: out.length,
+      comments: out
+    };
+  }
+  window.__planche.buildExportData = buildExportData;
+  document.getElementById('btnExport').addEventListener('click', function () {
+    var data = buildExportData();
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'commentaires-planche-sono-animaux.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    var msg = document.getElementById('exportMsg');
+    if (msg) {
+      msg.textContent = data.totalComments ? 'JSON exporté ✓' : 'Aucun commentaire à exporter';
+      setTimeout(function () { msg.textContent = ''; }, 3000);
+    }
+  });
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
