@@ -19,7 +19,6 @@
     { id: 'jungle', name: 'Jungle' },
     { id: 'ocean', name: 'Océan' },
     { id: 'banquise', name: 'Banquise' },
-    { id: 'desert', name: 'Désert' },
     { id: 'profondeurs', name: 'Grandes profondeurs' }
   ];
 
