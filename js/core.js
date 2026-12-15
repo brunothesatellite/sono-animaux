@@ -16,7 +16,6 @@
   };
 
   SC.plannedScenes = [
-    { id: 'ocean', name: 'Océan' },
     { id: 'profondeurs', name: 'Grandes profondeurs' }
   ];
 
