@@ -23,19 +23,23 @@
     ell(ctx, 0, -24, 27, 23, tan);
     ell(ctx, 0, -20, 22, 16, light);
     ell(ctx, -2, -32, 19, 11, tanD);
-    // Petits pics
+    // Petits pics rayonnant autour du corps
     ctx.strokeStyle = tanD;
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
-    for (var i = 0; i < 10; i++) {
-      var a = i * Math.PI / 5 + 0.3;
-      var rx = Math.cos(a) * 25;
-      var ry = Math.sin(a) * 21 - 24;
+    for (var i = 0; i < 14; i++) {
+      var a = i * Math.PI * 2 / 14 + 0.15;
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var bx = ca * 27 * 0.84;
+      var by = -24 + sa * 23 * 0.84;
+      var ext = i % 2 ? 1.16 : 1.11;
+      var tx = ca * 27 * ext;
+      var ty = -24 + sa * 23 * ext;
       ctx.beginPath();
-      ctx.moveTo(rx * 0.88, (ry + 24) * 0.88 - 2);
-      ctx.lineTo(rx * 1.1, (ry + 24) * 1.1 - 24);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(tx, ty);
       ctx.stroke();
-      ell(ctx, rx * 1.1, (ry + 24) * 1.1 - 24, 1.6, 1.6, tanD);
+      ell(ctx, tx, ty, 1.7, 1.7, tanD);
     }
     // Taches
     ell(ctx, -10, -32, 3.4, 2.6, tanD, 0.2);

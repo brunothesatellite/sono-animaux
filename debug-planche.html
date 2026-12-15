@@ -312,7 +312,7 @@
       cv.style.background = sceneBgs[sid] || sceneBgs.savane;
       var meta = document.createElement('div');
       meta.className = 'meta';
-      meta.textContent = def.id + ' · ' + (def.motion || 'ground') + (def.flyStyle ? ' · ' + def.flyStyle : '');
+      meta.textContent = def.id + ' · ' + (def.motion || 'ground') + (def.flyStyle ? ' · ' + def.flyStyle : '') + (def.scale ? ' · ×' + def.scale : '');
       var commentEl = document.createElement('textarea');
       commentEl.className = 'comment';
       commentEl.rows = 2;
@@ -585,7 +585,7 @@
       meta.appendChild(p);
     }
     line('Décor', sc.name + ' (' + modalItem.sceneId + ')');
-    line('id', def.id + ' — motion ' + (def.motion || 'ground') + (def.flyStyle ? ' (' + def.flyStyle + ')' : ''));
+    line('id', def.id + ' — motion ' + (def.motion || 'ground') + (def.flyStyle ? ' (' + def.flyStyle + ')' : '') + (def.scale ? ' — échelle ×' + def.scale : ''));
     line('Description', def.desc);
     line('Où le voir', def.where);
     line('Anecdote', def.fact);

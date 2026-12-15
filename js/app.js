@@ -763,6 +763,7 @@
   function drawOneAnimal(an, preview) {
     var d = an.def;
     var L = animalLayout(d);
+    var S = L.scale * (d.scale || 1);
     var row = L.row;
     an.box = null;
     var em = preview ? (an.idx < 3 ? 1 : 0) : an.emerge;
@@ -778,15 +779,15 @@
     if (state.microActive && state.microActive.type !== 'nap' && (state.microActive.a === an || state.microActive.b === an)) {
       mood = Math.min(1, mood + 0.15);
     }
-    var bw = d.size * 0.9 * L.scale;
-    var bh = d.size * L.scale;
+    var bw = d.size * 0.9 * S;
+    var bh = d.size * S;
     var t0 = state.t + an.phase;
     var motion = d.motion || 'ground';
     var face = d.dir < 0 ? -1 : 1;
 
     if (motion === 'fly') {
       var t = t0;
-      var scale = L.scale * (d.flyScale || 1.2) * pop;
+      var scale = S * (d.flyScale || 1.2) * pop;
       var perch = resolvePerch(d);
       if (perch) {
         var px = layoutX(perch.x, row);
@@ -818,12 +819,12 @@
       var enterX = L.x + (d.dir < 0 ? 1 : -1) * W * 0.18;
       var driftX = 0;
       if (d.flyStyle === 'soar') driftX = Math.cos(t * 0.32) * W * 0.05 * d.dir;
-      else if (d.flyStyle === 'flutter') driftX = Math.sin(t * 2.1) * d.size * 0.09 * L.scale;
-      else driftX = Math.sin(t * 0.6) * d.size * 0.22 * L.scale;
+      else if (d.flyStyle === 'flutter') driftX = Math.sin(t * 2.1) * d.size * 0.09 * S;
+      else driftX = Math.sin(t * 0.6) * d.size * 0.22 * S;
       var drawX = enterX + (L.x + driftX - enterX) * sm;
       var bobY = 0;
-      if (d.flyStyle === 'flutter') bobY = Math.sin(t * 5.5) * d.size * 0.035 * L.scale;
-      else if (d.flyStyle === 'wave') bobY = Math.sin(t * 2.2) * d.size * 0.16 * L.scale;
+      if (d.flyStyle === 'flutter') bobY = Math.sin(t * 5.5) * d.size * 0.035 * S;
+      else if (d.flyStyle === 'wave') bobY = Math.sin(t * 2.2) * d.size * 0.16 * S;
       else bobY = Math.sin(t * 0.45) * H * 0.016;
       var drawY = H * d.air + bobY + (1 - sm) * H * 0.05;
       var flapRate = d.flyStyle === 'flutter' ? 16 : (d.flyStyle === 'soar' ? 2.8 : 7.5);
@@ -847,14 +848,14 @@
 
     if (motion === 'swim') {
       var tSwim = t0;
-      var scaleSwim = L.scale * (d.swimScale || 1) * pop;
+      var scaleSwim = S * (d.swimScale || 1) * pop;
       var swimHideFrac = typeof an.hideX === 'number' ? an.hideX : d.hideX;
-      var hideSwimX = typeof swimHideFrac === 'number' ? layoutX(swimHideFrac, row) : L.x - d.dir * d.size * 0.8 * L.scale;
+      var hideSwimX = typeof swimHideFrac === 'number' ? layoutX(swimHideFrac, row) : L.x - d.dir * d.size * 0.8 * S;
       var swimX = hideSwimX + (L.x - hideSwimX) * sm;
       var wander = d.swimWander !== undefined ? d.swimWander : 0.12;
-      swimX += Math.sin(tSwim * 0.5) * d.size * wander * L.scale;
+      swimX += Math.sin(tSwim * 0.5) * d.size * wander * S;
       var swimSpeed = d.swimSpeed || 1.6;
-      var swimY = L.y + Math.sin(tSwim * swimSpeed) * d.size * (d.swimBob !== undefined ? d.swimBob : 0.045) * L.scale;
+      var swimY = L.y + Math.sin(tSwim * swimSpeed) * d.size * (d.swimBob !== undefined ? d.swimBob : 0.045) * S;
       var swimTilt = Math.sin(tSwim * swimSpeed * 0.8 + 0.6) * (d.swimTilt !== undefined ? d.swimTilt : 0.05);
       animalGlow(d, swimX, swimY - d.size * 0.4 * scaleSwim, scaleSwim, alpha, state.t, an.phase);
       ctx.save();
@@ -874,24 +875,24 @@
       var burrowFrac = typeof an.burrowX === 'number' ? an.burrowX : d.burrowX;
       var bx = typeof burrowFrac === 'number' ? burrowFrac : d.x;
       var burrowDrawX = layoutX(bx, row);
-      var riseBurrow = (1 - em) * d.size * 1.15 * L.scale;
+      var riseBurrow = (1 - em) * d.size * 1.15 * S;
       var alphaBurrow = clamp(em * 2.6, 0, 1);
       if (state.scene.shadows && em > 0.12) {
         ctx.save();
         ctx.globalAlpha = alphaBurrow * 0.2 * em;
-        SC.ell(ctx, burrowDrawX, groundY + 2, d.size * 0.42 * L.scale * (0.55 + 0.45 * em), d.size * 0.09 * L.scale, '#3a2a16');
+        SC.ell(ctx, burrowDrawX, groundY + 2, d.size * 0.42 * S * (0.55 + 0.45 * em), d.size * 0.09 * S, '#3a2a16');
         ctx.restore();
       }
-      animalGlow(d, burrowDrawX, groundY - d.size * 0.45 * L.scale - riseBurrow * 0.4, L.scale, alphaBurrow, state.t, an.phase);
+      animalGlow(d, burrowDrawX, groundY - d.size * 0.45 * S - riseBurrow * 0.4, S, alphaBurrow, state.t, an.phase);
       ctx.save();
-      var halfWB = d.size * 1.8 * L.scale;
-      var topB = groundY - d.size * 2.8 * L.scale;
+      var halfWB = d.size * 1.8 * S;
+      var topB = groundY - d.size * 2.8 * S;
       ctx.beginPath();
       ctx.rect(burrowDrawX - halfWB, topB, halfWB * 2, groundY - topB + 1);
       ctx.clip();
       ctx.globalAlpha = alphaBurrow;
       ctx.translate(burrowDrawX, groundY + riseBurrow);
-      ctx.scale(L.scale * pop * face, L.scale * pop);
+      ctx.scale(S * pop * face, S * pop);
       ctx.rotate(Math.sin(t0 * 2.6) * 0.015 * em);
       ctx.lineJoin = 'round';
       d.draw(ctx, t0, mood);
@@ -903,13 +904,13 @@
     if (motion === 'climb') {
       var climbX = layoutX(d.x, row);
       var climbY = H * (typeof d.climbY === 'number' ? d.climbY : row.y);
-      var creep = Math.sin(t0 * 0.7) * d.size * 0.018 * L.scale;
-      animalGlow(d, climbX, climbY - d.size * 0.45 * L.scale, L.scale, alpha, state.t, an.phase);
+      var creep = Math.sin(t0 * 0.7) * d.size * 0.018 * S;
+      animalGlow(d, climbX, climbY - d.size * 0.45 * S, S, alpha, state.t, an.phase);
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(climbX, climbY + creep);
       if (d.climbAngle) ctx.rotate(d.climbAngle * face);
-      ctx.scale(L.scale * pop * face, L.scale * pop);
+      ctx.scale(S * pop * face, S * pop);
       ctx.lineJoin = 'round';
       d.draw(ctx, t0, mood);
       ctx.restore();
@@ -919,12 +920,12 @@
 
     if (motion === 'float') {
       var tFloat = t0;
-      var scaleFloat = L.scale * (d.floatScale || 1) * pop;
-      var baseYFloat = typeof d.air === 'number' ? H * d.air : L.y - d.size * 0.12 * L.scale;
+      var scaleFloat = S * (d.floatScale || 1) * pop;
+      var baseYFloat = typeof d.air === 'number' ? H * d.air : L.y - d.size * 0.12 * S;
       var floatHideFrac = typeof an.hideX === 'number' ? an.hideX : d.hideX;
-      var hideFloatX = typeof floatHideFrac === 'number' ? layoutX(floatHideFrac, row) : L.x - face * d.size * 0.8 * L.scale;
+      var hideFloatX = typeof floatHideFrac === 'number' ? layoutX(floatHideFrac, row) : L.x - face * d.size * 0.8 * S;
       var floatX = hideFloatX + (L.x - hideFloatX) * sm;
-      var floatBob = Math.sin(tFloat * (d.floatSpeed || 1.3)) * d.size * (d.floatBob !== undefined ? d.floatBob : 0.06) * L.scale;
+      var floatBob = Math.sin(tFloat * (d.floatSpeed || 1.3)) * d.size * (d.floatBob !== undefined ? d.floatBob : 0.06) * S;
       var floatSway = Math.sin(tFloat * 0.7 + 0.5) * (d.floatSway !== undefined ? d.floatSway : 0.04);
       var floatY = baseYFloat + floatBob;
       animalGlow(d, floatX, floatY - d.size * 0.45 * scaleFloat, scaleFloat, alpha, state.t, an.phase);
@@ -942,32 +943,32 @@
 
     var walking = em > 0.03 && em < 0.97;
     var step = walking ? Math.sin(em * 24) : 0;
-    var bounce = walking ? Math.abs(step) * d.size * 0.02 * L.scale : 0;
-    var rise = (1 - em) * d.size * 0.8 * L.scale;
+    var bounce = walking ? Math.abs(step) * d.size * 0.02 * S : 0;
+    var rise = (1 - em) * d.size * 0.8 * S;
     var groundHideFrac = typeof an.hideX === 'number' ? an.hideX : d.hideX;
-    var hideX = typeof groundHideFrac === 'number' ? layoutX(groundHideFrac, L.row) : L.x - d.dir * d.size * 0.6 * L.scale;
+    var hideX = typeof groundHideFrac === 'number' ? layoutX(groundHideFrac, L.row) : L.x - d.dir * d.size * 0.6 * S;
     var drawX = hideX + (L.x - hideX) * sm;
 
     if (state.scene.shadows) {
       ctx.save();
       ctx.globalAlpha = alpha * 0.2 * em;
-      SC.ell(ctx, L.x, L.y + 2, d.size * 0.42 * L.scale * (0.55 + 0.45 * em), d.size * 0.09 * L.scale, '#3a2a16');
+      SC.ell(ctx, L.x, L.y + 2, d.size * 0.42 * S * (0.55 + 0.45 * em), d.size * 0.09 * S, '#3a2a16');
       ctx.restore();
     }
 
-    animalGlow(d, drawX, L.y - d.size * 0.45 * L.scale, L.scale, alpha, state.t, an.phase);
+    animalGlow(d, drawX, L.y - d.size * 0.45 * S, S, alpha, state.t, an.phase);
 
     ctx.save();
-    var halfW = d.size * 1.7 * L.scale;
+    var halfW = d.size * 1.7 * S;
     var left = Math.min(hideX, L.x) - halfW;
     var right = Math.max(hideX, L.x) + halfW;
-    var top = L.y - d.size * 2.2 * L.scale;
+    var top = L.y - d.size * 2.2 * S;
     ctx.beginPath();
     ctx.rect(left, top, right - left, L.y - top + 2);
     ctx.clip();
     ctx.globalAlpha = alpha;
     ctx.translate(drawX, L.y + rise - bounce);
-    ctx.scale(L.scale * pop * (d.dir < 0 ? -1 : 1), L.scale * pop);
+    ctx.scale(S * pop * (d.dir < 0 ? -1 : 1), S * pop);
     if (walking) ctx.rotate(step * 0.022);
     ctx.lineJoin = 'round';
 

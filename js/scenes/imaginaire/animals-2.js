@@ -332,6 +332,13 @@
     ctx.closePath();
     ctx.fill();
     ell(ctx, 26, -6, 8, 12, whiteD, 0.3);
+    // Criniere pastel derriere la tete, le long de l'encolure
+    for (var i = 0; i < 6; i++) {
+      var k = i / 5;
+      var mx = 11 + k * 15 + Math.sin(t * 2.6 + i * 0.8) * 1.5;
+      var my = -2 - k * 27 + Math.sin(t * 2.6 + i * 0.8) * 2;
+      ell(ctx, mx, my, 8, 4.2, i % 3 === 0 ? pink : (i % 3 === 1 ? lav : mint), -0.78 + mane * 0.02);
+    }
     var hx = 38, hy = -30;
     ell(ctx, hx, hy, 16, 10, white, -0.18);
     ell(ctx, hx + 6, hy + 3, 11, 7, whiteL, -0.18);
@@ -343,13 +350,6 @@
     ell(ctx, hx + 3.6, hy - 2, 2.4, 2.6, dark);
     ell(ctx, hx + 3, hy - 3, 0.8, 0.8, '#fff');
     ell(ctx, hx + 8, hy + 6, 3.4, 2, 'rgba(242,176,216,.55)');
-    // Criniere pastel qui ondule
-    for (var i = 0; i < 6; i++) {
-      var k = i / 5;
-      var mx = 14 + k * 24;
-      var my = -6 - k * 24 + Math.sin(t * 2.6 + i * 0.8) * 3;
-      ell(ctx, mx - 2, my, 8, 4.4, i % 3 === 0 ? pink : (i % 3 === 1 ? lav : mint), -0.5 + mane * 0.03);
-    }
     // Petite corne de lune ? Non, c'est un Pegase : petite etoile dans la criniere
     ell(ctx, 30, -42, 3.4, 3.4, 'rgba(255,240,170,.9)');
     ctx.restore();

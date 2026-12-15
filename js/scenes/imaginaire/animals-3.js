@@ -307,6 +307,15 @@
     ctx.fill();
     ell(ctx, 24, -6, 7, 11, whiteD, 0.3);
 
+    // Criniere arc-en-ciel derriere la tete, le long de l'encolure
+    var mcols = [pink, lav, mint, gold];
+    for (var m = 0; m < 7; m++) {
+      var k = m / 6;
+      var mx = 12 + k * 14 + Math.sin(t * 2.4 + m) * 1.6;
+      var my = -2 - k * 28;
+      ell(ctx, mx, my, 7.8, 4.2, mcols[m % 4], -0.75 + Math.sin(t * 2.4 + m) * 0.08);
+    }
+
     // Tete
     var hx = 35, hy = -28;
     ell(ctx, hx, hy, 15, 10, white, -0.18);
@@ -341,12 +350,6 @@
     SC.draw.glow(ctx, 0, -26, 20 * glowP, '#fff0b0', 0.5);
     ell(ctx, 1, -29, 3, 3, '#fffbe0');
     ctx.restore();
-    // Criniere arc-en-ciel
-    var mcols = [pink, lav, mint, gold];
-    for (var m = 0; m < 7; m++) {
-      var k = m / 6;
-      ell(ctx, 14 + k * 18 + Math.sin(t * 2.4 + m) * 2, -8 - k * 20, 7.4, 4.4, mcols[m % 4], -0.5 + Math.sin(t * 2.4 + m) * 0.08);
-    }
     ctx.restore();
   };
 
