@@ -128,6 +128,25 @@
     paceStep: 0.047
   };
 
+  function sceneLook(sc) {
+    if (!sc) return 'both';
+    if (sc.look === 'day' || sc.look === 'night' || sc.look === 'dark') return sc.look;
+    if (sc.night) return 'night';
+    if (sc.dark) return 'dark';
+    return 'both';
+  }
+
+  function sceneSupportsLookToggle(sc) {
+    return sceneLook(sc) === 'both';
+  }
+
+  function effectiveNightForScene(sc) {
+    var look = sceneLook(sc);
+    if (look === 'night') return true;
+    if (look === 'day' || look === 'dark') return false;
+    return state.night;
+  }
+
   function selectScene(id) {
     if (!SC.isImplemented(id)) id = SC.sceneOrder[0];
     state.sceneId = id;
@@ -137,6 +156,7 @@
     buildRuntimeAnimals();
     updateCastLabels();
     updatePaceNote();
+    syncLookControls();
   }
 
   function castPlural() {
@@ -682,7 +702,7 @@
     var sc = state.scene || {};
     return {
       W: W, H: H, t: t, baseScale: baseScale, panX: state.panX,
-      night: state.night || !!sc.night,
+      night: effectiveNightForScene(sc),
       dark: !!sc.dark,
       aquatic: !!sc.aquatic
     };
@@ -1762,6 +1782,7 @@
   }
 
   function stopAllSheets() {
+    stopAlbumAnimations();
     ['album', 'settings', 'recap', 'paused', 'michelp'].forEach(function (id) {
       var el = $(id);
       if (el) el.hidden = true;
@@ -1776,7 +1797,11 @@
 
   function buildAlbum() {
     var box = $('albumGrid');
+    var chips = $('albumChips');
     box.innerHTML = '';
+    if (chips) chips.innerHTML = '';
+    var animItems = [];
+    var animIndex = 0;
     var total = SC.animals.length;
     $('albumCount').textContent = albumSeen() + ' / ' + total;
 
@@ -1785,6 +1810,18 @@
       if (!sc || !sc.animals.length) return;
       var group = document.createElement('section');
       group.className = 'albumGroup';
+      group.id = 'album-group-' + sid;
+      group.dataset.scene = sid;
+      if (chips) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'albumChip';
+        chip.dataset.scene = sid;
+        chip.textContent = sc.name;
+        chip.setAttribute('aria-label', 'Aller au décor ' + sc.name);
+        chip.setAttribute('aria-current', 'false');
+        chips.appendChild(chip);
+      }
 
       var h3 = document.createElement('h3');
       h3.textContent = sc.name;
@@ -1794,24 +1831,43 @@
       h3.appendChild(meta);
       group.appendChild(h3);
 
-      var grid = document.createElement('div');
-      grid.className = 'grid';
+      var rarities = [
+        { id: 'common', label: 'Commun', icon: '', items: [] },
+        { id: 'rare', label: 'Rare', icon: ' ✦', items: [] },
+        { id: 'epic', label: 'Épique', icon: ' ★', items: [] }
+      ];
       sc.animals.forEach(function (d) {
+        var r = d.rarity === 'rare' ? 1 : (d.rarity === 'epic' ? 2 : 0);
+        rarities[r].items.push(d);
+      });
+
+      var makeCard = function (d) {
         var count = albumCount(d.key);
         var unlocked = count > 0;
+        var rarity = d.rarity === 'rare' || d.rarity === 'epic' ? d.rarity : 'common';
         var card = document.createElement('article');
-        card.className = 'an ' + d.rarity + (unlocked ? '' : ' locked');
+        card.className = 'an ' + rarity + (unlocked ? '' : ' locked');
 
         var cv = document.createElement('canvas');
-        cv.width = 320;
-        cv.height = 240;
+        cv.width = 480;
+        cv.height = 360;
         drawPreview(cv, d, unlocked);
+        if (unlocked) {
+          animItems.push({
+            canvas: cv,
+            def: d,
+            offset: (animIndex % 11) * 0.31,
+            visible: false,
+            error: false
+          });
+          animIndex++;
+        }
 
         var b = document.createElement('b');
         b.textContent = unlocked ? d.name : '???';
         var pill = document.createElement('span');
-        pill.className = 'pill ' + d.rarity;
-        pill.textContent = RARITY[d.rarity] || RARITY.common;
+        pill.className = 'pill ' + rarity;
+        pill.textContent = RARITY[rarity] || RARITY.common;
         var small = document.createElement('small');
         small.textContent = unlocked ? d.desc : lockedHint(d);
 
@@ -1834,16 +1890,267 @@
           fact.textContent = d.fact;
           card.appendChild(fact);
         }
-        grid.appendChild(card);
+        return card;
+      };
+
+      rarities.forEach(function (r) {
+        if (!r.items.length) return;
+        var sub = document.createElement('div');
+        sub.className = 'albumSub ' + r.id;
+        var head = document.createElement('div');
+        head.className = 'albumSubHead';
+        var title = document.createElement('h4');
+        title.textContent = r.label + r.icon;
+        var subFound = r.items.filter(function (a) { return albumCount(a.key) > 0; }).length;
+        var count = document.createElement('small');
+        count.textContent = subFound + ' / ' + r.items.length;
+        head.append(title, count);
+        sub.appendChild(head);
+        var grid = document.createElement('div');
+        grid.className = 'grid';
+        r.items.forEach(function (d) {
+          grid.appendChild(makeCard(d));
+        });
+        sub.appendChild(grid);
+        group.appendChild(sub);
       });
-      group.appendChild(grid);
       box.appendChild(group);
     });
+    albumAnim.items = animItems;
+  }
+
+  var albumActiveScene = null;
+  var albumAnim = { raf: 0, io: null, items: [], time: 0.7, last: 0, running: false };
+
+  function albumPrefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function setAlbumActiveChip(sid) {
+    var chips = $('albumChips');
+    if (!chips) return;
+    if (albumActiveScene === sid) return;
+    albumActiveScene = sid;
+    chips.querySelectorAll('.albumChip').forEach(function (b) {
+      b.setAttribute('aria-current', b.dataset.scene === sid ? 'true' : 'false');
+    });
+  }
+
+  function updateAlbumActiveChip() {
+    var scroll = $('albumScroll');
+    if (!scroll || scroll.offsetParent === null) return;
+    var groups = scroll.querySelectorAll('.albumGroup');
+    if (!groups.length) return;
+    var threshold = scroll.getBoundingClientRect().top + 40;
+    var current = groups[0].dataset.scene;
+    for (var i = 0; i < groups.length; i++) {
+      if (groups[i].getBoundingClientRect().top <= threshold) current = groups[i].dataset.scene;
+      else break;
+    }
+    setAlbumActiveChip(current);
+  }
+
+  function scrollToAlbumScene(sid) {
+    var scroll = $('albumScroll');
+    var group = document.getElementById('album-group-' + sid);
+    if (!scroll || !group) return;
+    var target = group.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 6;
+    scroll.scrollTo({ top: Math.max(0, target), behavior: albumPrefersReducedMotion() ? 'auto' : 'smooth' });
+    setAlbumActiveChip(sid);
+  }
+
+  function drawAlbumGenericWings(c, def, flap) {
+    var w = def.wing;
+    if (!w) return;
+    var s = w.span;
+    var up = Math.sin(flap);
+    c.save();
+    c.translate(w.x || 0, w.y || 0);
+    c.fillStyle = w.color || '#8a6a42';
+    c.beginPath();
+    c.ellipse(-s * 0.42, -s * 0.16 - up * s * 0.28, s * 0.55, s * 0.2, -0.55 - up * 0.25, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(s * 0.34, -s * 0.18 - up * s * 0.24, s * 0.48, s * 0.18, 0.45 + up * 0.25, 0, Math.PI * 2);
+    c.fill();
+    if (w.tip) {
+      c.fillStyle = w.tip;
+      c.beginPath();
+      c.ellipse(-s * 0.82, -s * 0.32 - up * s * 0.44, s * 0.2, s * 0.09, -0.8 - up * 0.25, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function drawAlbumAnimal(cv, def, t) {
+    var c = cv.getContext('2d');
+    var dpr = 2;
+    var W = cv.width / dpr, H = cv.height / dpr;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var motion = def.motion || 'ground';
+    var size = Math.max(12, def.size || 120);
+    var scale = Math.min((W * 0.86) / (size * 1.8), (H * 0.62) / size);
+    if (!isFinite(scale) || scale <= 0) scale = 0.7;
+    var face = def.dir < 0 ? -1 : 1;
+    var drawX = W / 2;
+    var drawY = H * 0.86;
+    var rot = 0;
+    var flying = motion === 'fly';
+    if (motion === 'fly') {
+      drawY = H * 0.70;
+      var style = def.flyStyle || 'wave';
+      if (style === 'flutter') {
+        drawY += Math.sin(t * 5.5) * H * 0.015;
+        drawX += Math.sin(t * 2.1) * W * 0.025;
+      } else if (style === 'soar') {
+        drawY += Math.sin(t * 0.45) * H * 0.028;
+        drawX += Math.cos(t * 0.32) * W * 0.035 * face;
+        rot = Math.cos(t * 0.32) * 0.10 * face;
+      } else {
+        drawY += Math.sin(t * 2.2) * H * 0.02;
+        drawX += Math.sin(t * 0.6) * W * 0.025;
+        rot = Math.sin(t * 0.9) * 0.04;
+      }
+    } else if (motion === 'swim') {
+      drawY = H * 0.62 + Math.sin(t * 1.6) * H * 0.025;
+      drawX += Math.sin(t * 0.5) * W * 0.03;
+      rot = Math.sin(t * 1.28 + 0.6) * 0.05 * face;
+    } else if (motion === 'float') {
+      drawY = H * 0.62 + Math.sin(t * 1.3) * H * 0.035;
+      drawX += Math.sin(t * 0.45) * W * 0.02;
+      rot = Math.sin(t * 0.7 + 0.5) * 0.04 * face;
+    } else if (motion === 'climb') {
+      drawY = H * 0.82 + Math.sin(t * 0.7) * H * 0.008;
+    } else {
+      drawY = H * 0.86;
+    }
+    c.save();
+    c.lineJoin = 'round';
+    c.translate(drawX, drawY);
+    if (rot) c.rotate(rot);
+    c.scale(scale * face, scale);
+    if (def.wing) {
+      if (motion === 'fly') {
+        var anchor = SC.draw.measureWingAnchor(def);
+        var flyStyle = def.flyStyle || 'wave';
+        var rate = flyStyle === 'flutter' ? 12 : (flyStyle === 'soar' ? 1.55 : 6.2);
+        var amp = flyStyle === 'flutter' ? 0.95 : (flyStyle === 'soar' ? 0.5 : 0.72);
+        SC.draw.birdWings(c, t, {
+          x: anchor.x,
+          y: anchor.y,
+          span: def.wing.span || 36,
+          rate: rate,
+          amp: amp,
+          phase: ((def.id || '').length % 7) * 0.37,
+          color: def.wing.color || '#8a6a42',
+          dark: def.wing.dark || null,
+          tip: def.wing.tip || null,
+          feathers: def.id !== 'bat'
+        });
+      } else if (motion === 'ground') {
+        var cyc = Math.sin(t * 0.55 + ((def.id || '').length % 5));
+        if (cyc > 0.84) {
+          var open = (cyc - 0.84) / 0.16;
+          c.save();
+          c.globalAlpha = Math.min(1, open * 1.6);
+          drawAlbumGenericWings(c, def, t * 12 * open);
+          c.restore();
+        }
+      }
+    }
+    try {
+      def.draw(c, t, 1, flying);
+    } finally {
+      c.restore();
+    }
+  }
+
+  function stopAlbumAnimations() {
+    if (albumAnim.raf) {
+      cancelAnimationFrame(albumAnim.raf);
+      albumAnim.raf = 0;
+    }
+    if (albumAnim.io) {
+      albumAnim.io.disconnect();
+      albumAnim.io = null;
+    }
+    albumAnim.items = [];
+    albumAnim.running = false;
+  }
+
+  function drawAlbumAnimItem(item, t) {
+    if (item.error) return;
+    try {
+      drawAlbumAnimal(item.canvas, item.def, t);
+    } catch (err) {
+      item.error = true;
+      try { drawPreview(item.canvas, item.def, true); } catch (e) {}
+      console.error('Erreur animation album ' + (item.def && item.def.id), err);
+    }
+  }
+
+  function startAlbumAnimations() {
+    var items = albumAnim.items;
+    var scrollRoot = $('albumScroll');
+    if (!scrollRoot || !items.length) return;
+    if (albumPrefersReducedMotion()) return;
+    albumAnim.time = 0.7;
+    albumAnim.last = performance.now();
+    var rootRect = scrollRoot.getBoundingClientRect();
+    var margin = 160;
+    items.forEach(function (item) {
+      var r = item.canvas.getBoundingClientRect();
+      if (r.width && r.height && r.bottom >= rootRect.top - margin && r.top <= rootRect.bottom + margin) {
+        item.visible = true;
+        drawAlbumAnimItem(item, albumAnim.time + item.offset);
+      }
+    });
+    if (typeof IntersectionObserver === 'function') {
+      albumAnim.io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var item = en.target.__albumItem;
+          if (!item) return;
+          item.visible = en.isIntersecting;
+          if (item.visible && !item.error) drawAlbumAnimItem(item, albumAnim.time + item.offset);
+        });
+      }, { root: scrollRoot, rootMargin: margin + 'px 0px' });
+      items.forEach(function (item) {
+        item.canvas.__albumItem = item;
+        albumAnim.io.observe(item.canvas);
+      });
+    } else {
+      items.forEach(function (item) { item.visible = true; });
+    }
+    albumAnim.running = true;
+    albumAnim.raf = requestAnimationFrame(albumAnimTick);
+  }
+
+  function albumAnimTick(now) {
+    if (!albumAnim.running) return;
+    var album = $('album');
+    if (!album || album.hidden) {
+      stopAlbumAnimations();
+      return;
+    }
+    var dt = Math.min(0.05, (now - albumAnim.last) / 1000);
+    albumAnim.last = now;
+    if (isFinite(dt) && dt > 0) albumAnim.time += dt;
+    var items = albumAnim.items;
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item.visible || item.error) continue;
+      drawAlbumAnimItem(item, albumAnim.time + item.offset);
+    }
+    albumAnim.raf = requestAnimationFrame(albumAnimTick);
   }
 
   function drawPreview(cv, d, unlocked) {
     var c = cv.getContext('2d');
     var w = cv.width, h = cv.height;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
     c.clearRect(0, 0, w, h);
     var scale = Math.min((w * 0.72) / (d.size * 0.95), (h * 0.82) / d.size);
     c.save();
@@ -1858,7 +2165,7 @@
       c.fillRect(0, 0, w, h);
       c.globalCompositeOperation = 'source-over';
       c.fillStyle = 'rgba(255,248,234,.92)';
-      c.font = '700 70px "Trebuchet MS", system-ui, sans-serif';
+      c.font = '700 ' + Math.round(w * 0.22) + 'px "Trebuchet MS", system-ui, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText('?', w / 2, h / 2);
@@ -1874,7 +2181,7 @@
     var bs = Math.min(w / 1150, h / 740);
     var env = {
       W: w, H: h, t: 0.6, baseScale: bs, panX: 0,
-      night: state.night || !!sc.night, dark: !!sc.dark, aquatic: !!sc.aquatic
+      night: effectiveNightForScene(sc), dark: !!sc.dark, aquatic: !!sc.aquatic
     };
     sc.backdrop(c, env, 0.6);
     if (env.aquatic) {
@@ -2060,15 +2367,47 @@
     if (note2) note2.textContent = note;
   }
 
+  function syncLookControls() {
+    var sc = state.scene;
+    var look = sceneLook(sc);
+    var both = look === 'both';
+    var nightOn = effectiveNightForScene(sc);
+    document.querySelectorAll('#segLook button').forEach(function (b) {
+      var isNight = b.dataset.val === 'night';
+      var active;
+      if (look === 'dark') active = false;
+      else if (look === 'day') active = !isNight;
+      else if (look === 'night') active = isNight;
+      else active = isNight === state.night;
+      b.setAttribute('aria-pressed', String(active));
+      b.disabled = !both;
+    });
+    var btn = $('btnLook');
+    if (btn) {
+      btn.textContent = nightOn ? 'Jour' : 'Nuit';
+      btn.disabled = !both;
+      btn.title = both ? 'Basculer jour / nuit' : 'Ambiance fixe pour ce décor';
+    }
+    var note = $('lookNote');
+    if (note) {
+      var msg = '';
+      if (look === 'day') msg = 'Ce décor se déroule toujours en journée.';
+      else if (look === 'night') msg = sc && sc.id === 'maison' ? 'Ce décor est toujours au crépuscule.' : 'Ce décor est toujours en ambiance nocturne.';
+      else if (look === 'dark') msg = 'Ce décor se passe toujours dans le noir.';
+      note.textContent = msg;
+      note.hidden = !msg;
+    }
+  }
+
   function setLook(val) {
+    if (state.scene && !sceneSupportsLookToggle(state.scene)) {
+      syncLookControls();
+      return;
+    }
     state.night = val === 'night';
     saved.settings.look = state.night ? 'night' : 'day';
     persist();
-    document.querySelectorAll('#segLook button').forEach(function (b) {
-      b.setAttribute('aria-pressed', String((b.dataset.val === 'night') === state.night));
-    });
-    var btn = $('btnLook');
-    if (btn) btn.textContent = state.night ? 'Jour' : 'Nuit';
+    syncLookControls();
     if (state.mode === 'idle') buildScenePicker();
   }
 
@@ -2155,9 +2494,15 @@
   }
 
   function openAlbum() {
+    stopAlbumAnimations();
     updateCastLabels();
     buildAlbum();
     showSheet('album');
+    var scroll = $('albumScroll');
+    if (scroll) scroll.scrollTop = 0;
+    albumActiveScene = null;
+    updateAlbumActiveChip();
+    startAlbumAnimations();
   }
 
   function openSettings() {
@@ -2304,6 +2649,26 @@
     $('btnMeter0').addEventListener('click', toggleMeter);
     $('btnMeter2').addEventListener('click', toggleMeter);
     $('btnAlbum').addEventListener('click', openAlbum);
+    var albumScrollEl = $('albumScroll');
+    if (albumScrollEl) {
+      var albumScrollPending = false;
+      albumScrollEl.addEventListener('scroll', function () {
+        if (albumScrollPending) return;
+        albumScrollPending = true;
+        requestAnimationFrame(function () {
+          albumScrollPending = false;
+          updateAlbumActiveChip();
+        });
+      }, { passive: true });
+    }
+    var albumChipsEl = $('albumChips');
+    if (albumChipsEl) {
+      albumChipsEl.addEventListener('click', function (ev) {
+        var b = ev.target.closest('.albumChip');
+        if (!b || !b.dataset.scene) return;
+        scrollToAlbumScene(b.dataset.scene);
+      });
+    }
     $('btnSet').addEventListener('click', openSettings);
     $('btnLook').addEventListener('click', function () { setLook(state.night ? 'day' : 'night'); });
     $('btnFull').addEventListener('click', toggleFullscreen);
@@ -2329,7 +2694,10 @@
     document.querySelectorAll('[data-close]').forEach(function (b) {
       b.addEventListener('click', function () {
         var sheet = b.closest('.sheet');
-        if (sheet) sheet.hidden = true;
+        if (sheet) {
+          sheet.hidden = true;
+          if (sheet.id === 'album') stopAlbumAnimations();
+        }
       });
     });
 
@@ -2347,7 +2715,9 @@
         return el && !el.hidden;
       });
       if (open.length) {
-        open[open.length - 1].hidden = true;
+        var topSheet = open[open.length - 1];
+        topSheet.hidden = true;
+        if (topSheet.id === 'album') stopAlbumAnimations();
         return;
       }
       if (state.mode === 'playing') pauseSession();

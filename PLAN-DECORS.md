@@ -569,9 +569,9 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | petitfantome | Petit fantôme | rare | 1 | flotte devant la maison, `float`, `glow` doux |
 | dragoncheminee | Dragon des cheminées | rare | 1 | vol depuis la cheminée, `fly`, braises |
 | lapinmagicien | Lapin magicien | épique | 2 | boîte à chapeau sur la terrasse, étincelles |
-| phenix | Phénix | épique | 0 | vol haut, `fly`/`soar`, traînée lumineuse |
+| hibou | Hibou savant | épique | 1 | perché sur le toit, `fly` + `perchSpots`, lunettes et chapeau de savant |
 
-**Notes** : réutiliser si pertinent les dessins existants (chat, hérisson, corbeaux/oiseaux) ou créer des variantes originales ; particules `fireflies` + `embers` ; halos `glow` pour fantôme, feu follet, salamandre, phénix ; aucun contenu graphique repris de la référence.
+**Notes** : réutiliser si pertinent les dessins existants (chat, hérisson, corbeaux/oiseaux) ou créer des variantes originales ; particules `fireflies` + `embers` ; halos `glow` pour fantôme, feu follet, salamandre, hibou ; aucun contenu graphique repris de la référence.
 
 ---
 
@@ -661,7 +661,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 
 ---
 
-### 4.14 Imaginaire — `imaginaire` (16 espèces, proposition originale)
+### 4.14 Imaginaire — `imaginaire` (17 espèces, proposition originale)
 
 **Ambiance** : monde onirique au-dessus des nuages : îles flottantes, forêt de cristal, arcs-en-ciel, aurores pastel, poussière d'étoiles, lacs de nuages ; palette lavande, rose et turquoise ; lumière douce et scintillante.
 
@@ -694,6 +694,7 @@ Après ces décors : compléter la **Savane** de 20 à 31 espèces (§12).
 | licorne | Licorne | épique | 2 | clairière, `glow` |
 | granddragon | Grand dragon céleste | épique | 0 | grand vol, `fly` |
 | baleinecieux | Baleine des cieux | épique | 0 | flottement lent, `float`/`fly` |
+| phenix | Phénix | épique | 0 | vol haut, `fly`/`soar`, traînée lumineuse |
 
 **Notes** : `fly` pour la majorité des créatures volantes, `float` pour chat-nuage, poisson-bulle, baleine des cieux ; halos `glow`, particules `petals`/`motes` ; prévoir un preset d'ambiance « imaginaire » ; bascule jour/nuit possible (jour pastel / nuit féerique).
 

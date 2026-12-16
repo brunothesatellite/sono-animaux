@@ -62,6 +62,7 @@
       <button type="button" data-val="day" aria-pressed="true">Jour</button>
       <button type="button" data-val="night">Nuit</button>
     </div>
+    <p class="fine" id="lookNote" hidden></p>
   </div>
 
   <div>
@@ -139,13 +140,18 @@
 </div>
 
 <div class="sheet" id="album" hidden>
-  <div class="panel wide">
-    <header>
-      <h2 id="albumTitle">L'album des animaux</h2>
-      <button type="button" class="x" data-close>Fermer</button>
-    </header>
-    <p class="sub" id="albumIntro"><span id="albumIntroLead">Chaque animal découvert rejoint ton album pour toujours.</span> <b id="albumCount">0/10</b></p>
-    <div class="albumGroups" id="albumGrid"></div>
+  <div class="panel wide albumPanel">
+    <div class="albumTop">
+      <header>
+        <h2 id="albumTitle">L'album des animaux</h2>
+        <button type="button" class="x" data-close>Fermer</button>
+      </header>
+      <p class="sub" id="albumIntro"><span id="albumIntroLead">Chaque animal découvert rejoint ton album pour toujours.</span> <b id="albumCount">0/10</b></p>
+      <nav class="albumChips" id="albumChips" aria-label="Aller au décor"></nav>
+    </div>
+    <div class="albumScroll" id="albumScroll">
+      <div class="albumGroups" id="albumGrid"></div>
+    </div>
   </div>
 </div>
 

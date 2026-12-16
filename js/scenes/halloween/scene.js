@@ -992,6 +992,7 @@
 
   SC.registerScene({
     id: 'halloween',
+    look: 'night',
     name: 'Halloween',
     castLabel: 'créatures',
     castOne: 'créature',

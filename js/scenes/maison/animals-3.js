@@ -315,167 +315,162 @@
     ctx.restore();
   };
 
-  SC.draw.phenix = function (ctx, t, mood) {
-    var flap = Math.sin(t * 3.2) * 0.22;
-    var soar = Math.sin(t * 1.2) * 4 * mood;
-    var ember = 0.6 + 0.4 * Math.sin(t * 3.0);
-    var gold = '#f7c84a', goldL = '#ffe89a', orange = '#e86a3a', red = '#c93a32', redD = '#8f2a2a', cream = '#fff6d8', dark = '#3a2218';
+  SC.draw.hibou = function (ctx, t, mood) {
+    var bob = Math.sin(t * 1.7) * 1.2 * mood;
+    var blink = Math.sin(t * 0.85) > 0.972 ? 0.12 : 1;
+    var headTilt = Math.sin(t * 0.9) * 0.07 * mood;
+    var glowP = 0.55 + 0.45 * Math.sin(t * 2.2);
+    var brown = '#8a6242', brownD = '#5f4230', brownL = '#b98a5e', cream = '#f2e4c8', creamD = '#d8c3a0';
+    var gold = '#f2c84a', goldL = '#ffe89a', orange = '#e8a83a', dark = '#2a1c14', plum = '#4a3a70', plumD = '#322650';
 
     ctx.save();
-    ctx.translate(0, -64 + soar);
-    // Grande trainee lumineuse
-    ctx.strokeStyle = 'rgba(247,200,74,.45)';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-16, 22);
-    ctx.bezierCurveTo(-44, 44, -62, 28 + Math.sin(t * 2) * 6, -82, 48);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(232,106,58,.4)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(-10, 26);
-    ctx.bezierCurveTo(-36, 52, -56, 42 + Math.sin(t * 2.2) * 5, -74, 62);
-    ctx.stroke();
-    for (var e = 0; e < 7; e++) {
-      var k = ((t * 0.35 + e * 0.15) % 1);
-      var ex = -20 - k * 66;
-      var ey = 28 + k * 26 + Math.sin(t * 2 + e * 1.4) * 6;
-      ell(ctx, ex, ey, 4 * (1 - k * 0.5), 4 * (1 - k * 0.5), e % 2 ? 'rgba(255,232,154,' + (0.7 * (1 - k)).toFixed(2) + ')' : 'rgba(232,106,58,' + (0.6 * (1 - k)).toFixed(2) + ')');
-    }
+    ctx.translate(0, -52 + bob);
+    ctx.scale(1.35, 1.35);
+    SC.draw.glow(ctx, 0, -8, 66 * glowP, '#ffd98a', 0.18);
 
-    // Longues plumes de queue en eventail
-    var drawTail = function (ang, len, col1, col2) {
-      ctx.save();
-      ctx.translate(-10, 16);
-      ctx.rotate(ang);
-      ctx.strokeStyle = col1;
-      ctx.lineWidth = 5.4;
+    // Queue et ailes repliees derriere le corps
+    ell(ctx, -4, 26, 14, 15, brownD, -0.06);
+    ell(ctx, -19, 8, 10, 22, brownD, 0.16);
+    ell(ctx, -19, 6, 7, 15, brown, 0.16);
+    ell(ctx, 19, 8, 10, 22, brownD, -0.16);
+    ell(ctx, 19, 6, 7, 15, brown, -0.16);
+
+    // Corps et ventre clair
+    ell(ctx, 0, 6, 26, 28, brown);
+    ell(ctx, 0, 10, 20, 22, cream);
+    ell(ctx, -6, 0, 12, 14, brownL, -0.15);
+    ctx.strokeStyle = 'rgba(160,120,80,.42)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    for (var f = 0; f < 4; f++) {
+      var fy = 2 + f * 6.5;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(-len * 0.4, -8 + Math.sin(t * 1.8) * 5, -len, 4 + Math.sin(t * 1.8) * 8);
-      ctx.stroke();
-      ell(ctx, -len, 4 + Math.sin(t * 1.8) * 8, 7, 4.4, col2);
-      ell(ctx, -len * 0.76, 2 + Math.sin(t * 1.8) * 6, 4.4, 3, col1);
-      ctx.restore();
-    };
-    drawTail(0.5, 52, red, gold);
-    drawTail(0.22, 62, orange, goldL);
-    drawTail(-0.05, 68, gold, cream);
-    drawTail(-0.34, 58, orange, gold);
-    drawTail(-0.6, 46, red, gold);
-
-    // Grandes ailes en eventail
-    var drawWing = function (side) {
-      ctx.save();
-      ctx.scale(side, 1);
-      ctx.rotate(flap);
-      // Rangee de plumes
-      var plumes = [
-        { a: -1.0, l: 50, c: goldL }, { a: -0.78, l: 60, c: gold }, { a: -0.54, l: 64, c: orange },
-        { a: -0.3, l: 58, c: gold }, { a: -0.06, l: 46, c: red }
-      ];
-      for (var i = 0; i < plumes.length; i++) {
-        var p = plumes[i];
-        ctx.save();
-        ctx.translate(8, -6);
-        ctx.rotate(p.a);
-        ell(ctx, p.l * 0.5, 0, p.l * 0.5, 8, p.c, 0);
-        ell(ctx, p.l * 0.48, -1.6, p.l * 0.36, 3.4, 'rgba(255,246,216,.45)', 0);
-        ell(ctx, p.l * 0.9, 0, 8, 5.4, p.c);
-        ctx.restore();
+      ctx.moveTo(-9, fy);
+      ctx.quadraticCurveTo(0, fy + 4, 9, fy);
+      if (f % 1 === 0) {
+        ctx.moveTo(-7, fy + 2);
+        ctx.lineTo(-7, fy + 5);
+        ctx.moveTo(7, fy + 2);
+        ctx.lineTo(7, fy + 5);
       }
-      // Couverture de plumes
-      ell(ctx, 22, -10, 24, 12, orange, 0.15);
-      ell(ctx, 20, -14, 17, 7, gold, 0.15);
-      ell(ctx, 34, -8, 12, 6, red, 0.25);
-      ell(ctx, 30, -11, 8, 4, goldL, 0.25);
-      ctx.restore();
-    };
-    drawWing(-1);
-    drawWing(1);
+      ctx.stroke();
+    }
+    // Liseres des ailes
+    ctx.strokeStyle = 'rgba(60,40,28,.35)';
+    ctx.lineWidth = 1.4;
+    for (var w = 0; w < 3; w++) {
+      ctx.beginPath();
+      ctx.moveTo(-24, 2 + w * 7);
+      ctx.quadraticCurveTo(-16, 7 + w * 7, -12, 12 + w * 6);
+      ctx.moveTo(24, 2 + w * 7);
+      ctx.quadraticCurveTo(16, 7 + w * 7, 12, 12 + w * 6);
+      ctx.stroke();
+    }
+    // Serres posees sur le perchoir
+    ell(ctx, -10, 34, 7.4, 4.4, brownL);
+    ell(ctx, 10, 34, 7.4, 4.4, brownL);
+    ell(ctx, -10, 35, 4.6, 2.6, orange);
+    ell(ctx, 10, 35, 4.6, 2.6, orange);
+    line(ctx, -13, 36, -16, 39, dark, 2);
+    line(ctx, -10, 37, -10, 40, dark, 2);
+    line(ctx, -7, 36, -4, 39, dark, 2);
+    line(ctx, 13, 36, 16, 39, dark, 2);
+    line(ctx, 10, 37, 10, 40, dark, 2);
+    line(ctx, 7, 36, 4, 39, dark, 2);
 
-    // Corps d'oiseau de feu
-    ell(ctx, 0, 12, 18, 24, orange);
-    ell(ctx, 0, 14, 12, 18, gold);
-    ell(ctx, 0, 18, 7, 10, cream);
-    ell(ctx, -4, 2, 11, 8, goldL, -0.2);
-    // Pattes fines
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
+    // Tete et disques faciaux
+    ctx.save();
+    ctx.translate(0, -28);
+    ctx.rotate(headTilt);
+    // Aigrettes
+    ctx.fillStyle = brownD;
     ctx.beginPath();
-    ctx.moveTo(-5, 34);
-    ctx.lineTo(-7, 44);
-    ctx.lineTo(-13, 47);
-    ctx.moveTo(-7, 44);
-    ctx.lineTo(-2, 47);
-    ctx.moveTo(5, 34);
-    ctx.lineTo(7, 44);
-    ctx.lineTo(2, 47);
-    ctx.moveTo(7, 44);
-    ctx.lineTo(13, 47);
-    ctx.stroke();
-
-    // Cou et tete
-    ctx.strokeStyle = gold;
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.moveTo(0, -4);
-    ctx.quadraticCurveTo(-2, -22, 4, -30);
-    ctx.stroke();
-    ctx.strokeStyle = orange;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(-4, -4);
-    ctx.quadraticCurveTo(-6, -20, 0, -30);
-    ctx.stroke();
-    var hx = 6, hy = -34;
-    ell(ctx, hx, hy, 13, 11, gold);
-    ell(ctx, hx + 3, hy + 1, 9, 7, goldL);
-    // Bec dore
-    ctx.fillStyle = orange;
-    ctx.beginPath();
-    ctx.moveTo(hx + 11, hy - 1);
-    ctx.lineTo(hx + 26, hy + 3);
-    ctx.lineTo(hx + 11, hy + 6);
+    ctx.moveTo(-18, -10);
+    ctx.lineTo(-29, -28);
+    ctx.lineTo(-7, -18);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = redD;
+    ctx.beginPath();
+    ctx.moveTo(18, -10);
+    ctx.lineTo(29, -28);
+    ctx.lineTo(7, -18);
+    ctx.closePath();
+    ctx.fill();
+    ell(ctx, 0, 0, 25, 22, brown);
+    ell(ctx, 0, -8, 19, 10, brownL, -0.05);
+    ell(ctx, -11, 1, 12.5, 13, cream);
+    ell(ctx, 11, 1, 12.5, 13, cream);
+    ell(ctx, -11, 1, 8.4, 8.8, '#ffd35a');
+    ell(ctx, 11, 1, 8.4, 8.8, '#ffd35a');
+    ell(ctx, -11, 1, 8.4, 8.8, 'rgba(255,225,150,.25)');
+    ell(ctx, 11, 1, 8.4, 8.8, 'rgba(255,225,150,.25)');
+    // Pupilles (clignement rare)
+    ell(ctx, -11, 1, 4.8, 5.4 * blink, dark);
+    ell(ctx, 11, 1, 4.8, 5.4 * blink, dark);
+    ell(ctx, -12.4, -0.4, 1.7, 1.7, '#fff');
+    ell(ctx, 9.6, -0.4, 1.7, 1.7, '#fff');
+    // Lunettes rondes dolees
+    ctx.strokeStyle = '#d9a84a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(-11, 1, 10.2, 0, Math.PI * 2);
+    ctx.moveTo(21.2, 1);
+    ctx.arc(11, 1, 10.2, 0, Math.PI * 2);
+    ctx.moveTo(-0.8, 1);
+    ctx.quadraticCurveTo(0, -2.4, 0.8, 1);
+    ctx.moveTo(-21.2, 0);
+    ctx.lineTo(-27, -2);
+    ctx.moveTo(21.2, 0);
+    ctx.lineTo(27, -2);
+    ctx.stroke();
+    // Bec crochu
+    ctx.fillStyle = orange;
+    ctx.beginPath();
+    ctx.moveTo(-4.4, 8);
+    ctx.quadraticCurveTo(0, 9, 4.4, 8);
+    ctx.lineTo(0, 19);
+    ctx.closePath();
+    ctx.fill();
+    ell(ctx, -1, 11, 1.4, 3, 'rgba(255,240,190,.55)');
+    // Petit chapeau de savant
+    ctx.fillStyle = plumD;
+    ctx.beginPath();
+    ctx.moveTo(-14, -19);
+    ctx.lineTo(14, -19);
+    ctx.lineTo(12, -13);
+    ctx.lineTo(-12, -13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = plum;
+    ctx.beginPath();
+    ctx.moveTo(-27, -20);
+    ctx.quadraticCurveTo(0, -22, 27, -20);
+    ctx.lineTo(0, -36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,232,154,.45)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(hx + 12, hy + 3);
-    ctx.lineTo(hx + 23, hy + 3.4);
+    ctx.moveTo(-20, -21);
+    ctx.lineTo(0, -32);
     ctx.stroke();
-    // Oeil vif
-    ell(ctx, hx + 4, hy - 3, 3.8, 4, '#fff8e0');
-    ell(ctx, hx + 4.8, hy - 3, 2.2, 2.4, dark);
-    ell(ctx, hx + 4, hy - 4, 0.8, 0.8, '#fff');
-    // Grande crete de flammes
-    for (var c = 0; c < 4; c++) {
-      var ca = -2.4 + c * 0.34;
-      var cl = 16 + (c % 2) * 6 + Math.sin(t * 4 + c) * 2;
-      ctx.save();
-      ctx.translate(hx - 4, hy - 8);
-      ctx.rotate(ca);
-      ctx.fillStyle = c % 2 ? gold : orange;
-      ctx.beginPath();
-      ctx.moveTo(-4, 0);
-      ctx.quadraticCurveTo(0, -cl, 5, 0);
-      ctx.closePath();
-      ctx.fill();
-      ell(ctx, 1, -cl * 0.9, 2.2, 3, goldL);
-      ctx.restore();
-    }
-    // Halo dore
-    SC.draw.glow(ctx, 0, 0, 72 * ember, '#ffcf6a', 0.28);
-    // Etincelles autour du phenix
-    for (var s = 0; s < 8; s++) {
-      var sa = s * 0.8 + t * 0.4;
-      var sr = 46 + Math.sin(t * 2 + s) * 8;
-      var tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * 3 + s * 1.4));
-      ell(ctx, Math.cos(sa) * sr, Math.sin(sa) * sr * 0.6, 2.4, 2.4, 'rgba(255,232,154,' + (tw * 0.8).toFixed(2) + ')');
+    ell(ctx, 0, -28, 3, 2.4, gold);
+    line(ctx, 0, -28, 20, -22, gold, 2);
+    line(ctx, 20, -22, 21, -8, gold, 2);
+    ell(ctx, 21, -7, 3, 4, goldL);
+    ctx.restore();
+
+    // Petites etincelles de savoir autour du hibou
+    for (var s = 0; s < 5; s++) {
+      var sa = s * 1.26 + t * 0.5;
+      var sr = 42 + Math.sin(t * 1.6 + s) * 5;
+      var tw = 0.4 + 0.6 * Math.max(0, Math.sin(t * 2.6 + s * 1.4));
+      var sx = Math.cos(sa) * sr;
+      var sy = -26 + Math.sin(sa) * sr * 0.5;
+      SC.draw.glow(ctx, sx, sy, 10 * tw, '#ffe89a', 0.28 * tw);
+      ell(ctx, sx, sy, 2 * tw, 2 * tw, 'rgba(255,240,180,' + (0.35 + 0.55 * tw).toFixed(2) + ')');
     }
     ctx.restore();
   };
+
 })(window.SC);

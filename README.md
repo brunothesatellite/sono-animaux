@@ -72,13 +72,13 @@ Chaque décor est une scène animée originale, dessinée en Canvas 2D, avec sa 
 | 9 | Grandes profondeurs | `abysses` | 21 | Nuit totale, bioluminescence, cheminées hydrothermales, épave et créatures lumineuses. |
 | 10 | Noël | `noel` | 21 | Village sous la neige le soir, grand sapin décoré, maison en pain d'épices, traîneau. |
 | 11 | Halloween | `halloween` | 21 | Monstres et décor d'Halloween gentils et rigolos : citrouilles souriantes, manoir facétieux, lanternes. |
-| 12 | Microcosmos | `microcosmos` | 15 | Le jardin vu à hauteur d'insecte : herbes géantes, fleurs, gouttes de rosée, pollen et lumière du matin. |
-| 13 | Maison | `maison` | 15 | Maison de campagne et jardin enchanté au crépuscule : fenêtres chaudes, vieux pommier, cheminée, lucioles et braises. |
-| 14 | Montagne | `montagne` | 18 | Alpage d'altitude : pics enneigés, falaises de granite, torrent, bouquetins, rapaces et neige. |
-| 15 | Imaginaire | `imaginaire` | 16 | Îles flottantes, forêt de cristal, arcs-en-ciel pastel, licorne, dragons et baleine des cieux (jour pastel / nuit féerique). |
+| 12 | Microcosmos | `microcosmos` | 15 | Le jardin vu à hauteur d'insecte : herbes géantes, fleurs, gouttes de rosée et pollen, au matin ou au clair de lune. |
+| 13 | Maison | `maison` | 15 | Maison de campagne et jardin enchanté au crépuscule : fenêtres chaudes, vieux pommier, cheminée, lucioles, braises et hibou savant. |
+| 14 | Montagne | `montagne` | 18 | Alpage d'altitude : pics enneigés, falaises de granite, torrent, bouquetins, rapaces et neige, de jour comme sous un ciel étoilé. |
+| 15 | Imaginaire | `imaginaire` | 17 | Îles flottantes, forêt de cristal, arcs-en-ciel pastel, licorne, dragons, baleine des cieux et phénix (jour pastel / nuit féerique). |
 | 16 | Préhistoire | `prehistoire` | 24 | Vallée volcanique et lagon tiède : dinosaures, ptérosaures, reptiles marins et braises volcaniques. |
 
-**Total : 16 décors, 333 animaux.**
+**Total : 16 décors, 334 animaux.**
 
 Bon à savoir :
 
