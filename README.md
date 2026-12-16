@@ -1,6 +1,6 @@
 # Sono-animaux - Les mondes du calme
 
-**Version 1.0**
+**Version 1.1**
 
 **Sono-animaux** est un jeu pour la maison comme pour la classe qui transforme le calme en aventure : plus on est calme, plus les animaux sortent de leur cachette et viennent s'installer dans le décor. Dès que le bruit monte, un message bienveillant apparaît — « Chhhut ! Trop de bruit » — et les animaux retournent se cacher.
 
