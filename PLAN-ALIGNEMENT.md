@@ -182,10 +182,10 @@
 | 1 | Microcosmos | `microcosmos` | 15 | rampement, `fly`, `climb`, macro, pollen/rosée |
 | 1 | Maison | `maison` | 15 | crépuscule fixe, `fly`, `burrow`, halos/braises |
 | 2 | Montagne | `montagne` | 18 | `climb`, `fly`, `burrow`, neige, torrent |
-| 2 | Imaginaire | `imaginaire` | 16 | `fly`, flottement, halos, particules scintillantes |
+| 2 | Imaginaire | `imaginaire` | 17 | `fly`, flottement, halos, particules scintillantes |
 | 3 | Préhistoire | `prehistoire` | 24 | `fly`, `swim`, `burrow`, volcan, braises |
 
-Total décors publics après livraison : **16 décors, 333 animaux** (245 existants sur `main` au 15/12/2026 + 88 à créer : les 5 nouveaux décors).
+Total décors publics après livraison : **16 décors, 334 animaux** (245 existants sur `main` au 15/12/2026 + 89 à créer : les 5 nouveaux décors).
 
 ### 3.2 Déjà livrés (sur `main` au 15/12/2026)
 
@@ -193,10 +193,10 @@ Total décors publics après livraison : **16 décors, 333 animaux** (245 exista
 
 ### 3.3 Nouveaux décors ajoutés au plan
 
-- **Maison** (`maison`, 15) : maison de campagne et jardin enchanté au crépuscule fixe ; 8 communs, 5 rares, 2 épiques ; réutilise chat/hérisson/rapaces, ajoute fantôme, feu follet, salamandre de feu, lapin magicien, phénix.
+- **Maison** (`maison`, 15) : maison de campagne et jardin enchanté au crépuscule fixe ; 8 communs, 5 rares, 2 épiques ; réutilise chat/hérisson/rapaces, ajoute fantôme, feu follet, salamandre de feu, lapin magicien, hibou savant.
 - **Préhistoire** (`prehistoire`, 24) : vallée volcanique, fougères géantes et rochers à spirale ; 13 communs, 7 rares, 4 épiques ; dinosaures terrestres, ptérosaures volants, reptiles marins, mammouth laineux.
 - **Montagne** (`montagne`, 18) : alpage et falaises ; 9 communs, 6 rares, 3 épiques ; bouquetin, chamois, marmotte, aigle royal, gypaète, lynx, ours, loup.
-- **Imaginaire** (`imaginaire`, 16) : îles flottantes et forêt de cristal ; 8 communs, 5 rares, 3 épiques ; créatures féeriques, dragons, licorne, baleine des cieux.
+- **Imaginaire** (`imaginaire`, 17) : îles flottantes et forêt de cristal ; 8 communs, 5 rares, 4 épiques ; créatures féeriques, dragons, licorne, baleine des cieux, phénix.
 - **Microcosmos** (`microcosmos`, 15) : jardin vu à hauteur d'insecte ; 8 communs, 5 rares, 2 épiques ; coccinelle, fourmi, abeille, mante, lucane, hérisson, rouge-gorge.
 
 Le détail (ambiance, sous-éléments, tableaux d'espèces, notes) est ajouté dans `PLAN-DECORS.md` (§4.11 à §4.15).

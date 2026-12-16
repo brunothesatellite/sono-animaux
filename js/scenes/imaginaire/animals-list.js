@@ -29,6 +29,14 @@
       glow: { color: '#b8d8ff', radius: 1.1, intensity: 0.32, speed: 1.0 }
     },
     {
+      id: 'phenix', name: 'Phénix', rarity: 'epic', size: 176, draw: D.phenix,
+      desc: "Ses grandes ailes de feu illuminent les nuages pastel et laissent derrière elles une traînée d'étincelles dorées.",
+      where: "très haut dans le ciel, au-dessus des îles flottantes", fact: "D'après la légende, il renaît de ses propres cendres à chaque fois qu'il touche le sol.",
+      x: 0.58, hideX: 0.72, row: 0, dir: -1,
+      motion: 'fly', air: 0.18, flyStyle: 'soar', flyScale: 1.45,
+      glow: { color: '#ffcf6a', radius: 1.1, intensity: 0.35, speed: 1.6 }
+    },
+    {
       id: 'papillonlune', name: 'Papillon-lune', rarity: 'common', size: 76, draw: D.papillonlune,
       desc: "Ses ailes argentées en forme de croissant de lune brillent doucement quand il vole autour des cristaux.",
       where: "en vol autour des cristaux de la forêt", fact: "Il ne sort que lorsque la lumière est douce, au crépuscule ou la nuit.",

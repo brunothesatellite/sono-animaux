@@ -866,6 +866,7 @@
 
   SC.registerScene({
     id: 'maison',
+    look: 'night',
     name: 'Maison',
     tagline: "Maison de campagne et jardin enchanté au crépuscule : fenêtres chaudes, vieux pommier, cheminée qui fume et petites lumières qui dansent.",
     night: true,

@@ -77,6 +77,7 @@
     def.aquatic = !!def.aquatic;
     def.dark = !!def.dark;
     def.night = !!def.night;
+    def.look = def.look === 'day' || def.look === 'night' || def.look === 'dark' ? def.look : 'both';
     def.shadows = def.shadows !== undefined ? !!def.shadows : !(def.aquatic || def.dark);
     def.backdrop = def.backdrop || function () {};
     def.foreground = def.foreground || function () {};

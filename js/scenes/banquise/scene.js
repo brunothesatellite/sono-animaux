@@ -779,6 +779,7 @@
 
   SC.registerScene({
     id: 'banquise',
+    look: 'night',
     name: 'Banquise',
     tagline: "Icebergs, banquise, chenal d'eau libre et aurores boréales : les animaux du Grand Nord sortent quand le calme s'installe.",
     night: true,

@@ -12,12 +12,13 @@
       glow: { color: '#b8a8ff', radius: 0.5, intensity: 0.16, speed: 1.4 }
     },
     {
-      id: 'phenix', name: 'Phénix', rarity: 'epic', size: 176, draw: D.phenix,
-      desc: "Ses grandes ailes de feu traversent le ciel rose et laissent derrière elles une traînée d'étincelles dorées.",
-      where: "très haut dans le ciel du crépuscule, au-dessus de la maison", fact: "D'après la légende, il renaît de ses propres cendres à chaque fois qu'il touche le sol.",
-      x: 0.36, hideX: 0.20, row: 0, dir: 1,
-      motion: 'fly', air: 0.16, flyStyle: 'soar', flyScale: 1.4,
-      glow: { color: '#ffcf6a', radius: 1.1, intensity: 0.35, speed: 1.6 }
+      id: 'hibou', name: 'Hibou savant', rarity: 'epic', size: 164, draw: D.hibou,
+      desc: "Posé sur le toit, ce grand hibou à lunettes rondes veille sur la nuit, son petit chapeau de savant vissé sur la tête.",
+      where: "perché sur le toit de la maison, près de la cheminée", fact: "Ses grands yeux voient presque aussi bien la nuit que le jour, et sa tête peut pivoter de plus d'un demi-tour.",
+      x: 0.79, hideX: 0.70, row: 1, dir: 1,
+      motion: 'fly', perchSpot: 3, flyScale: 1.35,
+      wing: { x: 0, y: -10, span: 40, color: '#6a4a32', dark: '#4a3222', tip: '#b98a5e' },
+      glow: { color: '#ffd98a', radius: 0.8, intensity: 0.22, speed: 1.3 }
     },
     {
       id: 'papillonnuit', name: 'Papillon de nuit', rarity: 'common', size: 64, draw: D.papillonnuit,
