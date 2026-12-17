@@ -1,8 +1,8 @@
 # Sono-animaux - Les mondes du calme
 
-**Version 1.1**
+**Version 1.2**
 
-**Sono-animaux** est un jeu pour la maison comme pour la classe qui transforme le calme en aventure : plus on est calme, plus les animaux sortent de leur cachette et viennent s'installer dans le décor. Dès que le bruit monte, un message bienveillant apparaît — « Chhhut ! Trop de bruit » — et les animaux retournent se cacher.
+**Sono-animaux** est un jeu pour la maison comme pour la classe qui transforme le calme en aventure : plus on est calme, plus les animaux sortent de leur cachette et viennent s'installer dans le décor. Dès que le bruit monte, un message bienveillant apparaît — « Chhhut ! Trop de bruit » — et les animaux retournent se cacher progressivement : les plus rares d'abord, puis les communs, un par un si le bruit persiste.
 
 Le jeu mesure uniquement le **volume sonore**. Rien n'est enregistré, rien n'est envoyé sur Internet : tout fonctionne directement dans le navigateur, et la progression (album des animaux) est conservée dans le stockage local de l'appareil.
 
@@ -21,7 +21,7 @@ Le jeu mesure uniquement le **volume sonore**. Rien n'est enregistré, rien n'es
 ### Pendant la partie
 
 - **En silence**, un nouvel animal sort environ toutes les 10 secondes de calme (rythme réglable dans *Réglages* : Doux, Normal ou Rapide). L'ordre d'apparition est mélangé à chaque partie.
-- **Si le bruit dépasse la limite**, le calme redescend et les animaux se cachent. La barre de bruit montre le niveau en direct ; le repère rouge indique la limite.
+- **Si le bruit dépasse la limite**, les animaux commencent par se cacher **un par un** : les épiques d'abord, puis les rares, puis les communs ; à rareté égale, les derniers arrivés partent en premier. Un bruit bref ne fait donc partir qu'un seul animal ; si le bruit persiste, d'autres s'en vont jusqu'à ce que le décor soit vide. La barre de bruit montre le niveau en direct ; le repère rouge indique la limite.
 - Une **nouvelle rencontre** (animal découvert pour la première fois) est signalée par un message et un petit carillon, puis rejoint **l'album des animaux** pour toujours.
 - Chaque animal possède une fiche : description, **où le voir** dans le décor et un **« le saviez-vous ? »**.
 
@@ -49,6 +49,8 @@ La barre et le menu s'effacent automatiquement après quelques secondes d'inacti
 ### Réglages utiles
 
 - **Réactivité des animaux** : Doux / Normal / Rapide (modifie le rythme d'apparition).
+- **Premier animal qui se cache** : *Tout de suite* / *Après 2 s* / *Après 5 s* — délai avant le premier départ quand le bruit dépasse la limite. Ensuite, si le bruit persiste, un animal s'en va environ toutes les 1,2 s (plus vite si le bruit est fort).
+- **Après un bruit** : *Un par un* (les animaux reviennent l'un après l'autre, les communs d'abord), *Groupes* (par petits groupes) ou *Tous* (ensemble). Un animal parti reste découvert et revient avec son ancienneté : rien n'est remis à zéro.
 - **Sons d'ambiance et carillons** : active ou coupe les ambiances sonores procédurales propres à chaque décor et les carillons de découverte.
 - **Utiliser le bruit simulé** : permet de jouer sans micro ni sonomètre.
 - **Remesurer le silence de la pièce** : relance le calibrage automatique (à faire dans une salle calme, quelques secondes).
@@ -112,7 +114,7 @@ Le sonomètre et le micro ne fonctionnent pas en même temps : connecter le sono
 
 - Au démarrage, le jeu **calibre automatiquement le silence de la pièce** : la première mesure du sonomètre sert de référence de fond, puis cette référence s'ajuste doucement au bruit de fond ambiant.
 - Le bruit affiché est l'**écart par rapport à ce silence de référence**, converti sur une échelle de 0 à 100, puis lissé pour éviter les à-coups.
-- Le repère rouge de la barre correspond à la **limite de bruit** choisie (curseur *Limite* ou *Bruit autorisé*). Tant que la barre reste à gauche du repère, les animaux sortent ; si elle le dépasse, ils se cachent.
+- Le repère rouge de la barre correspond à la **limite de bruit** choisie (curseur *Limite* ou *Bruit autorisé*). Tant que la barre reste à gauche du repère, les animaux sortent ; si elle le dépasse, ils se cachent progressivement (épiques, puis rares, puis communs). Dès que le calme revient, les animaux partis reviennent selon le mode choisi dans *Après un bruit*.
 - Si l'atmosphère de la pièce change (fenêtre ouverte, ventilateur, pièce plus agitée), cliquer sur **Réglages → Remesurer le silence de la pièce**, rester au calme quelques secondes, et la nouvelle référence est prise en compte.
 
 ### En cas de problème

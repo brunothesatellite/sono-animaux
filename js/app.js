@@ -13,7 +13,7 @@
   var LIMITS = [0.14, 0.30, 0.50, 0.72];
   var PATIENCE = [[1.6, 5, 0.5], [0.5, 0.6, 0.35], [0.2, 0.24, 0.25]];
   var AFTER_NOTES = [
-    "Après un bruit, tout recommence depuis le début : les animaux reviennent un par un.",
+    "Après un bruit, les animaux reviennent un par un, les communs d'abord.",
     "Après un bruit, les animaux reviennent par petits groupes.",
     "Après un bruit, tous les animaux reviennent ensemble."
   ];
@@ -94,7 +94,11 @@
     drawOrder: [],
     noise: 0,
     bucket: 0,
-    scared: false,
+    retreating: false,
+    retreatClock: 0,
+    noiseEpisodeAlerted: false,
+    episodeDepartures: 0,
+    emptyNotified: false,
     night: saved.settings.look === 'night',
     limit: saved.settings.limit,
     patience: saved.settings.patience,
@@ -251,6 +255,7 @@
         stage: 0,
         emerge: 0,
         hidden: false,
+        leaving: false,
         rest: false,
         order: Math.random(),
         returnAt: 0,
@@ -268,7 +273,12 @@
     state.hides = buildHides(list);
     state.noise = 0;
     state.bucket = 0;
-    state.scared = false;
+    state.retreating = false;
+    state.retreatClock = 0;
+    state.noiseEpisodeAlerted = false;
+    state.episodeDepartures = 0;
+    state.emptyNotified = false;
+    clearTimeout(noiseToastTimer);
     state.spawnClock = 0;
     state.firstTick = true;
     state.phase = 0;
@@ -1166,10 +1176,13 @@
   var infoTimer = 0;
   var noiseAlertShowTimer = 0;
   var noiseAlertHideTimer = 0;
+  var noiseToastTimer = 0;
 
-  function showNoiseAlert() {
+  function showNoiseAlert(sub) {
     var el = $('noiseAlert');
     if (!el) return;
+    var subEl = el.querySelector('.na-sub');
+    if (subEl && sub) subEl.textContent = sub;
     clearTimeout(noiseAlertShowTimer);
     clearTimeout(noiseAlertHideTimer);
     el.hidden = false;
@@ -1269,6 +1282,7 @@
   function evictAnimal(an) {
     an.hidden = true;
     an.emerge = 0;
+    an.leaving = false;
     an.rest = true;
     an.returnAt = 0;
     chooseHide(an);
@@ -1292,6 +1306,7 @@
     an.rest = false;
     an.hidden = true;
     an.emerge = 0;
+    an.leaving = false;
     if (!an.hideSpot) chooseHide(an);
     an.returnAt = state.elapsed + 2.6;
     an.returnStage = Math.max(an.stage, 2);
@@ -1355,6 +1370,7 @@
       an.emerge = 0;
       an.hidden = false;
       an.rest = false;
+      an.leaving = false;
       an.returnAt = 0;
       an.returnStage = 0;
       an.hideSpot = null;
@@ -1368,68 +1384,136 @@
     });
   }
 
-  function triggerScare() {
-    state.scared = true;
-    state.bucket = 1;
-    var visible = [];
-    state.animals.forEach(function (an) {
-      if (an.stage === 1) {
-        an.stage = 0;
-        an.emerge = 0;
-        an.hidden = false;
-        an.returnAt = 0;
-        an.hideSpot = null;
-        an.resting = false;
-      } else if (an.stage >= 2 && !an.hidden && !an.rest) {
-        visible.push(an);
-      }
+  function isVisibleAnimal(an) {
+    return !!(an && an.stage >= 1 && !an.hidden && !an.rest);
+  }
+
+  function countVisibleAnimals() {
+    return state.animals.filter(isVisibleAnimal).length;
+  }
+
+  function tierRank(an) {
+    var t = tierOf(an);
+    return t === 'epic' ? 0 : t === 'rare' ? 1 : 2;
+  }
+
+  function pickDeparture() {
+    var vis = state.animals.filter(isVisibleAnimal);
+    if (!vis.length) return null;
+    vis.sort(function (a, b) {
+      return tierRank(a) - tierRank(b) || (b.order || 0) - (a.order || 0);
     });
-    visible.sort(function (a, b) { return (b.def.size || 0) - (a.def.size || 0); });
-    visible.forEach(function (an) {
-      an.hidden = true;
-      an.emerge = 0;
+    return vis[0];
+  }
+
+  function departAnimal(an) {
+    var wasPeek = an.stage === 1;
+    if (wasPeek) {
+      an.stage = 0;
+      an.returnAt = 0;
       an.resting = false;
+    } else {
       an.returnStage = an.stage;
       an.returnAt = 0;
-      chooseHide(an);
-    });
-    showNoiseAlert();
-    toast(state.afterNoise === 0 ? "Trop de bruit… tout le monde s'en va." : "Trop de bruit… ils courent se cacher.", 2400);
+      an.resting = false;
+    }
+    an.hidden = true;
+    an.leaving = an.emerge > 0;
+    state.episodeDepartures++;
+    if (state.microActive && (state.microActive.a === an || state.microActive.b === an)) {
+      endMicroScene();
+    }
+    var remaining = countVisibleAnimals();
+    var last = remaining === 0 && !state.emptyNotified;
+    toast(an.def.name + (wasPeek ? ' rentre se cacher… chut !' : " s'éloigne… chut !"), 2000);
+    if (!state.noiseEpisodeAlerted) {
+      state.noiseEpisodeAlerted = true;
+      showNoiseAlert(last ? 'Ils sont tous partis se cacher…' : 'Les animaux commencent à se cacher.');
+    } else if (last) {
+      showNoiseAlert('Ils sont tous partis se cacher…');
+    }
+    if (last) {
+      state.emptyNotified = true;
+      clearTimeout(noiseToastTimer);
+      noiseToastTimer = setTimeout(function () {
+        if (state.mode === 'playing' && state.retreating) {
+          toast("Tout le monde s'est caché. Reste calme, ils vont revenir.", 2800);
+        }
+      }, 900);
+    }
+  }
+
+  function beginRetreatEpisode() {
+    state.retreating = true;
+    state.retreatClock = 0;
+    state.noiseEpisodeAlerted = false;
+    state.episodeDepartures = 0;
+    state.emptyNotified = false;
+    clearTimeout(noiseToastTimer);
+    var first = pickDeparture();
+    if (!first) {
+      state.noiseEpisodeAlerted = true;
+      state.emptyNotified = true;
+      showNoiseAlert('Ils sont tous partis se cacher…');
+      return;
+    }
+    departAnimal(first);
   }
 
   function endScare() {
-    state.scared = false;
+    state.retreating = false;
+    state.retreatClock = 0;
+    state.noiseEpisodeAlerted = false;
+    state.episodeDepartures = 0;
+    var list = state.animals.filter(function (a) {
+      return a.hidden && a.stage >= 2 && !a.rest && a.returnAt === 0;
+    });
+    if (!list.length) return;
+    list.sort(function (a, b) {
+      return tierRank(b) - tierRank(a) || (a.order || 0) - (b.order || 0);
+    });
     if (state.afterNoise === 0) {
-      resetAllAnimals();
-      state.spawnClock = 0;
-      state.firstTick = true;
-      toast('Le calme revient… on recommence depuis le début.', 2800);
-    } else if (state.afterNoise === 1) {
-      var list = state.animals.filter(function (a) {
-        return a.hidden && a.stage >= 2 && !a.rest && a.returnAt === 0;
-      });
-      for (var i = list.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = list[i];
-        list[i] = list[j];
-        list[j] = tmp;
-      }
       list.forEach(function (an, idx) {
-        an.returnAt = state.elapsed + 3.6 + 4.5 * Math.floor(idx / 3) + (idx % 3) * 0.3;
+        an.returnAt = state.elapsed + 2 + idx * 1.5;
         an.hidden = true;
         an.emerge = 0;
+        an.leaving = false;
+      });
+      toast('Le calme revient… ils reviennent un par un.', 2800);
+    } else if (state.afterNoise === 1) {
+      list.forEach(function (an, idx) {
+        an.returnAt = state.elapsed + 2 + 4.5 * Math.floor(idx / 3) + (idx % 3) * 0.3;
+        an.hidden = true;
+        an.emerge = 0;
+        an.leaving = false;
       });
       toast('Le calme revient… ils reviennent par petits groupes.', 2800);
     } else {
-      state.animals.forEach(function (an) {
-        if (an.hidden && an.stage >= 2 && !an.rest && an.returnAt === 0) {
-          an.returnAt = state.elapsed + 3.6 + 0.4 * Math.random();
-          an.hidden = true;
-          an.emerge = 0;
-        }
+      list.forEach(function (an) {
+        an.returnAt = state.elapsed + 2 + 0.5 * Math.random();
+        an.hidden = true;
+        an.emerge = 0;
+        an.leaving = false;
       });
       toast('Le calme revient… tout le monde revient !', 2800);
     }
+    state.emptyNotified = false;
+  }
+
+  function cancelPendingReturns() {
+    state.retreating = true;
+    state.retreatClock = 0;
+    state.noiseEpisodeAlerted = false;
+    state.episodeDepartures = 0;
+    state.emptyNotified = false;
+    clearTimeout(noiseToastTimer);
+    state.animals.forEach(function (an) {
+      if (an.hidden && an.stage >= 2 && !an.rest && an.returnAt > 0) {
+        an.returnAt = 0;
+        an.emerge = 0;
+        an.leaving = false;
+      }
+    });
   }
 
   function visibleForMicro(an) {
@@ -1512,19 +1596,35 @@
       : -pat[2];
     state.bucket = clamp(state.bucket + rate * dt, 0, 1);
 
-    if (!state.scared && state.bucket >= 1) triggerScare();
-    else if (state.scared && state.bucket <= 0.15) endScare();
-
-    if (state.scared) {
-      var still = state.animals.filter(function (a) { return a.stage >= 2 && !a.hidden && !a.rest; });
-      still.sort(function (a, b) { return (b.def.size || 0) - (a.def.size || 0); });
-      still.forEach(function (an) {
-        an.hidden = true;
-        an.emerge = 0;
-        an.returnStage = an.stage;
-        an.returnAt = 0;
+    if (over > 0 && !state.retreating) {
+      var pendingReturns = state.animals.some(function (a) {
+        return a.hidden && a.stage >= 2 && !a.rest && a.returnAt > 0;
       });
-    } else if (state.bucket < 0.2) {
+      if (pendingReturns) cancelPendingReturns();
+    }
+
+    if (!state.retreating) {
+      if (state.bucket >= 1) beginRetreatEpisode();
+    } else if (over > 0) {
+      var intensity = 1 + clamp(over / 0.15, 0, 1);
+      var interval = 1.2 / intensity;
+      state.retreatClock += dt;
+      while (state.retreatClock >= interval) {
+        state.retreatClock -= interval;
+        var next = pickDeparture();
+        if (!next) {
+          state.retreatClock = 0;
+          break;
+        }
+        departAnimal(next);
+      }
+    } else if (state.bucket <= 0.15) {
+      endScare();
+    } else {
+      state.retreatClock = Math.max(0, state.retreatClock - dt * 0.5);
+    }
+
+    if (!state.retreating && state.bucket < 0.2) {
       state.calmSeconds += dt;
       state.spawnClock += dt;
       var wait = state.firstTick ? Math.min(6, tickInterval()) : tickInterval();
@@ -1538,7 +1638,10 @@
         if (an.hidden && an.returnAt > 0 && state.elapsed >= an.returnAt) {
           an.hidden = false;
           an.returnAt = 0;
+          an.leaving = false;
+          an.emerge = 0;
           if (an.returnStage >= 2) an.stage = Math.max(an.stage, an.returnStage);
+          state.emptyNotified = false;
         }
       }
     }
@@ -1560,7 +1663,10 @@
     for (var k = 0; k < state.animals.length; k++) {
       var a = state.animals[k];
       if (a.hidden || a.stage === 0) {
-        if (a.emerge > 0) a.emerge = clamp(a.emerge - dt * 2.2, 0, 1);
+        if (a.emerge > 0) {
+          a.emerge = clamp(a.emerge - dt * (a.leaving ? 1.05 : 2.2), 0, 1);
+          if (a.emerge <= 0) a.leaving = false;
+        }
       } else if (a.stage === 1) {
         a.emerge = clamp(a.emerge + dt * 0.7, 0, 0.35);
       } else {
@@ -1626,7 +1732,12 @@
   function resetSession() {
     state.noise = 0;
     state.bucket = 0;
-    state.scared = false;
+    state.retreating = false;
+    state.retreatClock = 0;
+    state.noiseEpisodeAlerted = false;
+    state.episodeDepartures = 0;
+    state.emptyNotified = false;
+    clearTimeout(noiseToastTimer);
     state.calmSeconds = 0;
     state.newDiscoveries = 0;
     state.elapsed = 0;
